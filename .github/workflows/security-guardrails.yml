@@ -35,13 +35,18 @@ jobs:
       - name: Setup Rust Stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build Zero-Dependency SSUOE Rust CLI (pqc_compliance_cli)
-        run: cargo build --release --bin pqc_compliance_cli
+      - name: Build Zero-Dependency SSUOE Rust Crates, C-ABI .so & C11 Smoke Harness
+        run: |
+          cargo build --release --workspace
+          cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Icrates/ssuoe-ffi-sdk/include crates/ssuoe-ffi-sdk/examples/c_abi_smoke.c -Ltarget/release -lssuoe_ffi_sdk -Wl,-rpath,'$ORIGIN' -o target/release/ssuoe_c_abi_smoke
+          ./target/release/ssuoe_c_abi_smoke
+          npm run build:ssuoe
 
       - name: Run CleanImage Secret, GitHub Token & PII Leak Guard
         run: bash scripts/audit-hook.sh
 
-      - name: Run All 21 CleanImage + SSUOE TDD, Audit, Penetration & Red-Team Suites
+      - name: Run All 22 CleanImage + SSUOE TDD, Audit, Penetration & Red-Team Suites
         run: npm test
 
       - name: Verify NIST PQC & Regulatory Compliance

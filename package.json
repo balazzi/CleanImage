@@ -21,16 +21,18 @@
     "compliance": "bash scripts/compliance-check.sh",
     "pqc:migrate": "bash scripts/pqc-migrate.sh",
     "deploy": "bash scripts/deploy.sh",
+    "build:sdk": "node scripts/build-ssuoe-artifacts.mjs --sdk-only",
+    "build:ssuoe": "node scripts/build-ssuoe-artifacts.mjs",
     "build:all": "bash scripts/deploy.sh --build-only",
     "ssuoe:rust:test": "cargo test --workspace && cargo test -p ssuoe-ffi-sdk --features mobile-ffi",
     "ssuoe:rust:clippy": "cargo clippy --workspace --all-targets -- -D warnings && cargo clippy -p ssuoe-ffi-sdk --all-targets --features mobile-ffi -- -D warnings",
-    "ssuoe:rust:build": "cargo build --release --bin pqc_compliance_cli",
+    "ssuoe:rust:build": "cargo build --release --workspace && cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi",
     "ssuoe:bootstrap": "bash scripts/bootstrap-ssuoe-compliance-artifacts.sh",
-    "ssuoe:sbom": "node scripts/generate-cyclonedx-sbom.mjs",
+    "ssuoe:sbom": "node scripts/generate-cyclonedx-sbom.mjs --out dist/sbom-cyclonedx-1.5.json",
     "ssuoe:alignment": "node scripts/verify-ffi-alignment-and-paths.mjs",
     "smoke:edge": "node scripts/smoke-test-edge-sink.mjs",
     "test:offline-sync": "node --experimental-strip-types scripts/test-offline-ring-buffer-sync.mjs",
-    "preflight": "bash scripts/ssuoe-preflight-check.sh --fix-crlf"
+    "preflight": "bash scripts/ssuoe-preflight-check.sh --fix-crlf --skip-npm-install"
   },
   "keywords": [
     "cleanimage",

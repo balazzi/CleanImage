@@ -36,8 +36,6 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
       - name: Compile Android Native JNI Libraries
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
           chmod +x scripts/build-mobile-android-so.sh
           ./scripts/build-mobile-android-so.sh --all-abis

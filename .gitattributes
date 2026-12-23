@@ -1,0 +1,40 @@
+# CleanImage + SSUOE v4.0 — Deterministic LF Line Endings Across Linux, macOS & Windows
+# Prevents Git core.autocrlf from mutating compliance/artifacts/**/*.md SHA-256 digests
+# or injecting CRLF into shell/Node automation scripts on Windows CI runners.
+* text=auto eol=lf
+
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.sh text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.h text eol=lf
+*.c text eol=lf
+*.modulemap text eol=lf
+*.sql text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.swift text eol=lf
+*.kt text eol=lf
+*.webmanifest text eol=lf
+*.xcprivacy text eol=lf
+_headers text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.so binary
+*.a binary
+*.pub binary
+*.sig binary
+*.gz binary
+*.zip binary

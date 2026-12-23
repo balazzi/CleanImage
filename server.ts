@@ -188,7 +188,7 @@ export function createCleanImageServer(): http.Server {
         });
       }
 
-      // === SSUOE v4.0 NATIVE RUST FIPS 204 ML-DSA-87 & SHAMIR BRIDGE ===
+      // === SSUOE v4.0 NATIVE RUST FIPS 203/204, SHAMIR, VAR, RING-BUFFER, C-ABI & COMPLIANCE ===
       if (method === 'GET' && pathname === '/api/ssuoe/status') {
         return sendJson(res, 200, ssuoeBridgeService.getStatus());
       }
@@ -200,6 +200,56 @@ export function createCleanImageServer(): http.Server {
         const proof = ssuoeBridgeService.runNativeMlDsa87Proof(hostAppId, subsystemId);
         siemTelemetry.emit('ssuoe_native_mldsa87', 'low', `SSUOE Rust ML-DSA-87 & 3-of-5 Shamir attestation verified for ${hostAppId}/${subsystemId}`);
         return sendJson(res, 200, proof);
+      }
+
+      if (method === 'POST' && pathname === '/api/ssuoe/kem') {
+        const proof = ssuoeBridgeService.runNativeMlKem1024Exchange();
+        siemTelemetry.emit('ssuoe_native_mlkem1024', 'low', `SSUOE Rust FIPS 203 ML-KEM-1024 + FO implicit rejection verified (${proof.durationMs}ms)`);
+        return sendJson(res, 200, proof);
+      }
+
+      if (method === 'POST' && pathname === '/api/ssuoe/var') {
+        const body = await readJsonBody(req);
+        const result = ssuoeBridgeService.runNativeMonteCarloVar({
+          exposureCents: body.exposureCents ? Number(body.exposureCents) : undefined,
+          volatilityBps: body.volatilityBps ? Number(body.volatilityBps) : undefined,
+          simulations: body.simulations ? Number(body.simulations) : undefined,
+          seedLabel: body.seedLabel ? String(body.seedLabel) : undefined,
+        });
+        siemTelemetry.emit('ssuoe_native_var', 'low', `SSUOE Rust Monte Carlo 99% VaR=\$${result.var99Usd} CVaR=\$${result.cvar99Usd}`);
+        return sendJson(res, 200, result);
+      }
+
+      if (method === 'POST' && pathname === '/api/ssuoe/ring-buffer') {
+        const body = await readJsonBody(req);
+        const hostAppId = String(body.hostAppId || 'cleanimage-os').replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'cleanimage-os';
+        const events = body.events ? Number(body.events) : 24;
+        const proof = ssuoeBridgeService.runNativeRingBufferProof(hostAppId, events);
+        return sendJson(res, 200, proof);
+      }
+
+      if (method === 'POST' && pathname === '/api/ssuoe/c-abi') {
+        const proof = ssuoeBridgeService.runNativeCAbiSmoke();
+        siemTelemetry.emit('ssuoe_native_c_abi', 'low', `SSUOE C11 ABI smoke verified libssuoe_ffi_sdk (${proof.envelopeBytes}B sealed envelope)`);
+        return sendJson(res, 200, proof);
+      }
+
+      if (method === 'GET' && pathname === '/api/ssuoe/compliance') {
+        return sendJson(res, 200, ssuoeBridgeService.getComplianceArtifactsSummary());
+      }
+
+      if (method === 'GET' && pathname === '/api/ssuoe/telemetry') {
+        return sendJson(res, 200, ssuoeBridgeService.getTelemetryLedger(25));
+      }
+
+      if (method === 'POST' && pathname === '/api/ssuoe/telemetry') {
+        const body = await readJsonBody(req);
+        const env = ssuoeBridgeService.emitAttestedTelemetry(
+          String(body.hostAppId || 'cleanimage-os'),
+          String(body.subsystemId || 'reputation-fortress'),
+          String(body.payload || 'status=nominal'),
+        );
+        return sendJson(res, 201, env);
       }
 
       // === REPUTATION HQ ===

@@ -36,10 +36,20 @@ if ! command -v cargo-ndk >/dev/null 2>&1; then
   exit 10
 fi
 
-if [[ -z "${ANDROID_NDK_HOME:-}" && -z "${ANDROID_NDK_ROOT:-}" ]]; then
-  echo "[ANDROID-SO][FAIL] Set ANDROID_NDK_HOME to your installed Android NDK r26+ path." >&2
+if [[ -z "${ANDROID_NDK_HOME:-}" ]]; then
+  if [[ -n "${ANDROID_NDK_LATEST_HOME:-}" && -d "${ANDROID_NDK_LATEST_HOME}" ]]; then
+    export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME}"
+  elif [[ -n "${ANDROID_NDK_ROOT:-}" && -d "${ANDROID_NDK_ROOT}" ]]; then
+    export ANDROID_NDK_HOME="${ANDROID_NDK_ROOT}"
+  fi
+fi
+
+if [[ -z "${ANDROID_NDK_HOME:-}" || ! -d "${ANDROID_NDK_HOME}" ]]; then
+  echo "[ANDROID-SO][FAIL] Set ANDROID_NDK_HOME (or ANDROID_NDK_ROOT) to your installed Android NDK r26+ path." >&2
   exit 11
 fi
+export ANDROID_NDK_ROOT="${ANDROID_NDK_HOME}"
+echo "[ANDROID-SO][INFO] Using Android NDK: ${ANDROID_NDK_HOME}"
 
 cd "${REPO_ROOT}"
 

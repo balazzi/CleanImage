@@ -8,6 +8,7 @@ node_modules/
 dist/
 dist-public/
 dist-owner/
+packages/*/dist/
 build/
 coverage/
 .wrangler/

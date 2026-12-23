@@ -66,12 +66,24 @@ jobs:
           set -euo pipefail
           cargo test -p ssuoe-ffi-sdk --features mobile-ffi -- --nocapture
 
-      - name: Build Release Offline CLI (pqc_compliance_cli)
+      - name: Build Release Offline CLI & C-ABI Libraries
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --release --bin pqc_compliance_cli
+          cargo build --release --workspace
+          cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi
           ls -lh target/release/pqc_compliance_cli*
+
+      - name: Build Zero-Dependency @ssuoe/client-sdk, SBOM, dist-public/ & dist-owner/ + Verify COOP/COEP
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build:ssuoe
+          for hdr_file in dist-public/_headers dist-owner/_headers; do
+            test -f "${hdr_file}"
+            grep -Eq 'Cross-Origin-Opener-Policy:[[:space:]]*same-origin' "${hdr_file}"
+            grep -Eq 'Cross-Origin-Embedder-Policy:[[:space:]]*require-corp' "${hdr_file}"
+          done
 
       - name: Execute Root-Relative ABI Alignment, Artifact Index & Firewall Gate (Root + Nested CWD)
         shell: bash

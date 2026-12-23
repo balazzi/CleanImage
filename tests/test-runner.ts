@@ -12,6 +12,7 @@ import { runGuardrailsFlowIntegrationTest } from './integration/guardrails-flow.
 import { runPqcTlsHandshakeIntegrationTest } from './integration/pqc-tls-handshake.test.ts';
 import { runQuantumThreatSimIntegrationTest } from './integration/quantum-threat-sim.test.ts';
 import { runSsuoeNativeBridgeIntegrationTest } from './integration/ssuoe-native-bridge.test.ts';
+import { runSsuoeFullAlgorithmsTest } from './integration/ssuoe-full-algorithms.test.ts';
 import { runAuditAgentTest } from './audit/audit.agent.test.ts';
 import { runComplianceVerificationTest } from './audit/compliance.verification.test.ts';
 import { runCryptographicIntegrityTest } from './audit/cryptographic.integrity.test.ts';
@@ -41,6 +42,7 @@ const ALL_TESTS: readonly TestCase[] = [
   { suite: 'integration', name: 'integration/pqc-tls-handshake + protocols', fn: runPqcTlsHandshakeIntegrationTest },
   { suite: 'integration', name: 'integration/quantum-threat-sim', fn: runQuantumThreatSimIntegrationTest },
   { suite: 'integration', name: 'integration/ssuoe-v4-native-rust-mldsa87-shamir', fn: runSsuoeNativeBridgeIntegrationTest },
+  { suite: 'integration', name: 'integration/ssuoe-v4-mlkem-var-ringbuf-cabi-compliance', fn: runSsuoeFullAlgorithmsTest },
   { suite: 'audit', name: 'audit/independent-audit-agent (content + full codebase scan)', fn: runAuditAgentTest },
   { suite: 'audit', name: 'audit/compliance + live HTTP security headers', fn: runComplianceVerificationTest },
   { suite: 'audit', name: 'audit/cryptographic-integrity + SIEM ledger', fn: runCryptographicIntegrityTest },

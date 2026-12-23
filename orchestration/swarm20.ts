@@ -463,15 +463,30 @@ export class AutonomousSwarm20 {
     const auditReport = reports.find((r) => r.agentId === 'AG-16');
     const tddReport = reports.find((r) => r.agentId === 'AG-17');
     const approvedForRelease = auditReport?.status === 'completed' && tddReport?.status === 'completed';
+    const runId = `swarm_${Date.now().toString(36)}`;
+    const netRiskDelta = reports.reduce((acc, r) => acc + r.riskDelta, 0);
+
+    try {
+      const { ssuoeBridgeService } = await import('../services/ssuoeBridge.service.ts');
+      if (ssuoeBridgeService.getStatus().cliBinaryAvailable) {
+        ssuoeBridgeService.emitAttestedTelemetry(
+          'cleanimage-os',
+          'swarm-20',
+          `runId=${runId}|niche=${niche}|approved=${approvedForRelease}|netRiskDelta=${netRiskDelta}`,
+        );
+      }
+    } catch {
+      // Non-fatal if native CLI is not compiled yet
+    }
 
     return {
-      runId: `swarm_${Date.now().toString(36)}`,
+      runId,
       entityName,
       niche,
       agentsExecuted: reports.length,
       approvedForRelease,
       draftedResponse: String(sharedState.draftResponse ?? ''),
-      netRiskDelta: reports.reduce((acc, r) => acc + r.riskDelta, 0),
+      netRiskDelta,
       totalDurationMs: Number((performance.now() - startAll).toFixed(2)),
       reports,
     };

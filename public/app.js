@@ -557,14 +557,17 @@
       guardOutput,
     ]));
 
-    // Native Rust SSUOE v4.0 FIPS 204 ML-DSA-87 + 3-of-5 Shamir Proof
-    const ssuoeOut = el('pre', { className: 'mono-box', text: 'Run zero-dependency Rust #![no_std] FIPS 204 ML-DSA-87 (2,592B PK / 4,627B Sig) + 3-of-5 Shamir quorum verification.' });
+    // Native Rust SSUOE v4.0 Full Cryptographic & Compliance Engine
+    const ssuoeOut = el('pre', {
+      className: 'mono-box',
+      text: 'Execute zero-dependency Rust #![no_std] algorithms: ML-DSA-87 + Shamir, ML-KEM-1024 + FO Rejection, Monte Carlo 99% VaR/CVaR, Ring Buffer, C-ABI .so & 20-Artifact SBOM.',
+    });
     body.appendChild(el('div', { className: 'inapp-card' }, [
-      el('h3', { text: 'SSUOE v4.0 Native Rust PQC Engine' }),
+      el('h3', { text: 'SSUOE v4.0 Native Rust #![no_std] Engine' }),
       el('button', {
         type: 'button',
         className: 'btn-primary full-width',
-        text: '🦀 Run Native Rust ML-DSA-87 + Shamir Proof',
+        text: '🦀 ML-DSA-87 (FIPS 204) + 3-of-5 Shamir Proof',
         onClick: async () => {
           ssuoeOut.textContent = 'Executing Rust pqc_compliance_cli (ML-DSA-87 + 3-of-5 Shamir)…';
           try {
@@ -583,6 +586,88 @@
           }
         },
       }),
+      el('div', { className: 'shortcut-row' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn-secondary full-width',
+          text: '🔐 ML-KEM-1024',
+          onClick: async () => {
+            ssuoeOut.textContent = 'Executing Rust FIPS 203 ML-KEM-1024 + FO implicit rejection…';
+            try {
+              const res = await apiRequest('/api/ssuoe/kem', { method: 'POST', body: '{}' });
+              ssuoeOut.textContent =
+                `ALG: ${res.algorithm} (NIST Cat ${res.nistCategory}) | ${res.durationMs}ms\n` +
+                `EK=${res.encapsulationKeyBytes}B | CT=${res.ciphertextBytes}B | SS=${res.sharedSecretBytes}B\n` +
+                `SHARED SECRET MATCH: ${res.sharedSecretMatch} | FO IMPLICIT REJECT: ${res.implicitRejectionVerified}\n` +
+                `SS SHA-256: ${res.sharedSecretSha256.slice(0, 40)}…`;
+            } catch (err) {
+              ssuoeOut.textContent = `Error: ${err.message}`;
+            }
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn-secondary full-width',
+          text: '📊 Monte Carlo VaR',
+          onClick: async () => {
+            ssuoeOut.textContent = 'Running bit-exact Rust SHAKE256 + Irwin-Hall(12) 99% VaR…';
+            try {
+              const res = await apiRequest('/api/ssuoe/var', {
+                method: 'POST',
+                body: JSON.stringify({ exposureCents: 250000000, volatilityBps: 325, simulations: 2000 }),
+              });
+              ssuoeOut.textContent =
+                `ENGINE: ${res.engine} (${res.simulations} sims, ${res.durationMs}ms)\n` +
+                `EXPOSURE: $${(res.exposureCents / 100).toLocaleString()} | VOL: ${res.volatilityBps} bps\n` +
+                `99% VaR: $${res.var99Usd.toLocaleString()} | 99% CVaR: $${res.cvar99Usd.toLocaleString()}`;
+            } catch (err) {
+              ssuoeOut.textContent = `Error: ${err.message}`;
+            }
+          },
+        }),
+      ]),
+      el('div', { className: 'shortcut-row' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn-secondary full-width',
+          text: '🔗 Ring Buffer',
+          onClick: async () => {
+            ssuoeOut.textContent = 'Proving #![no_std] SupervisorRingBuffer wraparound chain…';
+            try {
+              const res = await apiRequest('/api/ssuoe/ring-buffer', {
+                method: 'POST',
+                body: JSON.stringify({ hostAppId: 'cleanimage-os', events: 24 }),
+              });
+              ssuoeOut.textContent =
+                `RING BUFFER (cap=${res.capacity}): pushed=${res.pushed}, resident=${res.resident}, evicted=${res.evicted}\n` +
+                `HASH CHAIN VERIFIED: ${res.chainIntegrityVerified} (${res.durationMs}ms)\n` +
+                `TIP SHA-256: ${res.lastEventHash.slice(0, 40)}…`;
+            } catch (err) {
+              ssuoeOut.textContent = `Error: ${err.message}`;
+            }
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn-secondary full-width',
+          text: '⚙️ C-ABI + 20 Docs',
+          onClick: async () => {
+            ssuoeOut.textContent = 'Checking compiled C-ABI libssuoe_ffi_sdk + 20 compliance docs…';
+            try {
+              const [cabi, comp] = await Promise.all([
+                apiRequest('/api/ssuoe/c-abi', { method: 'POST', body: '{}' }),
+                apiRequest('/api/ssuoe/compliance'),
+              ]);
+              ssuoeOut.textContent =
+                `C-ABI (${cabi.sharedLibraryPath}): ALIGN=${cabi.cAbiAlignment} | SEALED=${cabi.mldsa87Sealed} (${cabi.envelopeBytes}B)\n` +
+                `20 ASSURANCE ARTIFACTS: ${comp.verifiedCount}/${comp.totalArtifacts} SHA-256 VERIFIED=${comp.allHashesVerified}\n` +
+                `SBOM: ${comp.sbomFormat || 'pending'} ${comp.sbomSpecVersion || ''} (${comp.sbomComponentCount} components)`;
+            } catch (err) {
+              ssuoeOut.textContent = `Error: ${err.message}`;
+            }
+          },
+        }),
+      ]),
       ssuoeOut,
     ]));
 

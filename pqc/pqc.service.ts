@@ -9,6 +9,7 @@ import { getTls13PqcPolicy } from './tls/tls13_pqc.ts';
 import { probeOQSProvider } from './tls/oqsProvider.adapter.ts';
 import { pkcs11Adapter } from './hsm/pkcs11.adapter.ts';
 import { enclaveAdapter } from './hsm/enclave.adapter.ts';
+import { ssuoeBridgeService } from '../services/ssuoeBridge.service.ts';
 
 export class PQCService implements PQCProvider {
   public readonly defaultKem: QuantumAlgorithmFamily = 'ML-KEM-768';
@@ -46,7 +47,16 @@ export class PQCService implements PQCProvider {
     return performAuthenticatedHybridHandshake(protocolLabel);
   }
 
+  public verifyNativeRustSuite() {
+    return {
+      mlKem1024: ssuoeBridgeService.runNativeMlKem1024Exchange(),
+      mlDsa87Shamir: ssuoeBridgeService.runNativeMlDsa87Proof('cleanimage-os', 'pqc-service'),
+      ringBuffer: ssuoeBridgeService.runNativeRingBufferProof('cleanimage-os', 24),
+    };
+  }
+
   public getSystemPosture() {
+    const ssuoe = ssuoeBridgeService.getStatus();
     return {
       defaultKem: this.defaultKem,
       defaultSignature: this.defaultSignature,
@@ -55,6 +65,14 @@ export class PQCService implements PQCProvider {
       oqsStatus: probeOQSProvider(),
       hsmStatus: pkcs11Adapter.getStatus(),
       enclavePlatform: enclaveAdapter.detectPlatform(),
+      ssuoeNative: {
+        cliBinaryAvailable: ssuoe.cliBinaryAvailable,
+        cliBinaryMode: ssuoe.cliBinaryMode,
+        cAbiSharedLibAvailable: ssuoe.artifacts.cAbiSharedLibAvailable,
+        cAbiStaticLibAvailable: ssuoe.artifacts.cAbiStaticLibAvailable,
+        complianceArtifactsIndexed: ssuoe.artifacts.complianceArtifactsIndexed,
+        algorithms: ssuoe.algorithms,
+      },
     };
   }
 }

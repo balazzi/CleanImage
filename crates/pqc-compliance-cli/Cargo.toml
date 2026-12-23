@@ -1,0 +1,13 @@
+[package]
+name = "pqc-compliance-cli"
+version.workspace = true
+edition.workspace = true
+description = "SSUOE v4.0 Zero-Dependency Offline Post-Quantum Compliance Archive & Auditor CLI"
+
+[[bin]]
+name = "pqc_compliance_cli"
+path = "src/main.rs"
+
+[dependencies]
+# Strictly zero third-party dependencies — depends ONLY on ssuoe-core and Rust std.
+ssuoe-core = { path = "../ssuoe-core" }

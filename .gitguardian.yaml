@@ -1,0 +1,17 @@
+version: 2
+
+# CleanImage & SSUOE v4.0 — GitGuardian Secret Detection Policy
+# Zero real secrets are ever excluded; only non-secret documentation & public test checksum vectors.
+secret:
+  show_secrets: false
+  ignored_paths:
+    - 'dist/**'
+    - 'dist-public/**'
+    - 'dist-owner/**'
+    - 'target/**'
+    - 'public/assets/**'
+    - '.env.example'
+    - 'keys/cold-root-epoch-registry.example.json'
+  ignored_matches:
+    - name: 'NIST BLAKE3 official empty-string reference digest vector'
+      match: 'af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262'

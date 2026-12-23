@@ -1,0 +1,24 @@
+{
+  "name": "@ssuoe/client-sdk",
+  "version": "4.0.0",
+  "type": "module",
+  "description": "SSUOE v4.0 Domain-Agnostic Universal Host Telemetry & PQC Attestation Client",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

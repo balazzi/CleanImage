@@ -1,7 +1,4 @@
-/**
- * CleanImage Main Security AI Facade & Independent Audit Agent
- * Enforces Zero-Trust -> Rate Limit -> Guardrails -> Threat Detection -> Policy -> Independent Cryptographic Audit Sign-off.
- */
+import { scanTextForLeaks } from './secretLeakGuard.ts';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { AuditAgent } from '../core/interfaces.ts';
 import type { AuditVerdict, ComplianceFramework, NicheCategory, SecurityContext } from '../core/types.ts';
@@ -105,8 +102,11 @@ export class CleanImageAuditAgent implements AuditAgent {
     if (/\.innerHTML\s*=/.test(sourceCode)) {
       findings.push(`${filePath}: Unsafe innerHTML DOM sink detected; use textContent or DOM construction.`);
     }
-    if (/(sk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN RSA PRIVATE KEY-----)/.test(sourceCode)) {
-      findings.push(`${filePath}: Hardcoded credential or private key detected.`);
+    const leakScan = scanTextForLeaks(sourceCode, { includePii: false, filePath, checkHighEntropyAssignments: true });
+    if (!leakScan.clean) {
+      for (const f of leakScan.findings) {
+        findings.push(`${filePath}:${f.line ?? 0} [${f.ruleId}] ${f.description} (${f.maskedPreview})`);
+      }
     }
 
     const approved = findings.length === 0;

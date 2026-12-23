@@ -1,0 +1,19 @@
+{
+  "schema": "ssuoe.v4.host-integration-manifest/1.0",
+  "host_app_id": "replace-with-host-app-slug",
+  "tenant_id": "replace-with-tenant-id",
+  "node_id_prefix": "edge-node",
+  "edge_sink_url": "https://ssuoe-v4-telemetry-sink.<your-subdomain>.workers.dev",
+  "allowed_subsystems": [
+    "core-runtime",
+    "identity-auth",
+    "data-pipeline",
+    "audit-relay"
+  ],
+  "offline_ring_buffer_capacity": 250,
+  "pqc_requirements": {
+    "signature_standard": "NIST-FIPS-204-ML-DSA-87",
+    "c_abi_header_alignment_bytes": 8,
+    "max_payload_bytes": 1048576
+  }
+}

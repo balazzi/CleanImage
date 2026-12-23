@@ -9,6 +9,7 @@ import { aiService } from './ai.service.ts';
 import { securityAIService } from '../security/securityAI.service.ts';
 import { randomUUID } from '../utils/secureRandom.ts';
 import { sanitizeUserInput } from '../utils/sanitizer.ts';
+import { redactAllLeaks } from '../security/secretLeakGuard.ts';
 
 const SEED_MENTIONS: ReputationMention[] = [
   {
@@ -176,18 +177,19 @@ export class ReputationManagementService {
     content: string;
     context: SecurityContext;
   }): Promise<{ mention: ReputationMention; swarmRun: Swarm20ExecutionResult }> {
-    const cleanEntity = sanitizeUserInput(params.entityName, 120) || 'Protected Brand';
-    const cleanContent = sanitizeUserInput(params.content, 2000);
+    const cleanEntity = redactAllLeaks(sanitizeUserInput(params.entityName, 120) || 'Protected Brand', true);
+    const rawContent = sanitizeUserInput(params.content, 2000);
+    const safeStoredContent = redactAllLeaks(rawContent, true);
 
-    // Run full 20-Agent Autonomous Swarm
+    // Run full 20-Agent Autonomous Swarm (passes raw sanitized input so AG-06/AG-10 inspect & redact)
     const swarmRun = await autonomousSwarm20.executeFullSwarm(
       cleanEntity,
       params.niche,
-      cleanContent,
+      rawContent,
       params.context,
     );
 
-    // Also run AI provider pipeline when input itself is clean (for non-attack customer reviews)
+    // Also run AI provider pipeline when input itself is clean (passes redacted text so zero PII/secrets leave app)
     let draftedResponse = swarmRun.draftedResponse;
     let auditVerdict = securityAIService.auditAgent.auditContent(draftedResponse, params.context, {
       niche: params.niche,
@@ -196,7 +198,7 @@ export class ReputationManagementService {
     try {
       const completion = await aiService.generateSecureCompletion({
         requestId: `rep_${randomUUID().slice(0, 10)}`,
-        prompt: `Draft an executive, legally compliant public reputation response for ${cleanEntity} (${params.niche}) addressing this review: "${cleanContent}"`,
+        prompt: `Draft an executive, legally compliant public reputation response for ${cleanEntity} (${params.niche}) addressing this review: "${safeStoredContent}"`,
         securityContext: { ...params.context, niche: params.niche },
       });
       draftedResponse = completion.content;
@@ -205,25 +207,25 @@ export class ReputationManagementService {
       // If hostile review contained prompt injection, swarm AG-06 neutralized it and AG-11/AG-16 produced safe holding reply
     }
 
-    const negWords = (cleanContent.match(/(scam|fraud|terrible|worst|horrible|rude|lawsuit|fake|stole|liar|disgusting)/gi) ?? []).length;
+    const negWords = (safeStoredContent.match(/(scam|fraud|terrible|worst|horrible|rude|lawsuit|fake|stole|liar|disgusting)/gi) ?? []).length;
     const sentimentScore = Number(Math.max(-0.98, Math.min(0.98, params.rating ? (params.rating - 3) / 2.2 : 0.25 - negWords * 0.32)).toFixed(2));
-    const defamationRisk = Number(Math.min(0.98, /(criminal|fraud|stole|bribe|fake license|fabricated)/i.test(cleanContent) ? 0.88 : negWords * 0.14).toFixed(2));
-    const botProbability = Number(Math.min(0.95, /(burner|bot|1000|fake account|spam)/i.test(cleanContent) ? 0.85 : 0.12).toFixed(2));
+    const defamationRisk = Number(Math.min(0.98, /(criminal|fraud|stole|bribe|fake license|fabricated)/i.test(safeStoredContent) ? 0.88 : negWords * 0.14).toFixed(2));
+    const botProbability = Number(Math.min(0.95, /(burner|bot|1000|fake account|spam)/i.test(safeStoredContent) ? 0.85 : 0.12).toFixed(2));
 
     const mention: ReputationMention = {
       id: `mnt_${randomUUID().slice(0, 10)}`,
       entityName: cleanEntity,
       niche: params.niche,
       source: params.source,
-      authorHandle: sanitizeUserInput(params.authorHandle || '@public_reviewer', 60),
+      authorHandle: redactAllLeaks(sanitizeUserInput(params.authorHandle || '@public_reviewer', 60), true),
       rating: params.rating,
-      content: cleanContent,
+      content: safeStoredContent,
       sentimentScore,
       defamationRisk,
       botProbability,
       detectedAt: Date.now(),
       status: auditVerdict.approved ? 'audited' : 'disputed',
-      draftedResponse,
+      draftedResponse: redactAllLeaks(draftedResponse, true),
       auditVerdict,
     };
 

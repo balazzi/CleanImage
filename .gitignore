@@ -1,17 +1,44 @@
+# Rust & Cargo build outputs
+/target/
+**/target/
+Cargo.lock
+
+# Node / JS build outputs
 node_modules/
 dist/
+dist-public/
+dist-owner/
 build/
 coverage/
+.wrangler/
+
+# Sensitive key material, env files & local ceremony sandboxes (NEVER commit)
 .env
-.env.local
-.env.*.local
-*.log
-.DS_Store
-Thumbs.db
-android/app/build/
-ios/App/Pods/
-.cache/
+.env.*
+!.env.example
+.npmrc
+.netrc
 *.pem
 *.key
 *.p12
+*.pfx
 *.keystore
+*.jks
+*.seed
+*.share
+*credentials*.json
+*service-account*.json
+id_rsa*
+id_ed25519*
+keys/*
+!keys/cold-root-epoch-registry.example.json
+.local-ceremony*/
+.local-preflight-report.json
+
+# OS / IDE / Logs
+*.log
+.DS_Store
+Thumbs.db
+.cache/
+android/app/build/
+ios/App/Pods/

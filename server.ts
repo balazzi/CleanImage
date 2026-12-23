@@ -22,6 +22,7 @@ import { cryptoAgility } from './orchestration/cryptoAgility.ts';
 import { siemTelemetry } from './orchestration/telemetry.ts';
 import { stripeService } from './services/stripe.service.ts';
 import { supabaseService } from './services/supabase.service.ts';
+import { ssuoeBridgeService } from './services/ssuoeBridge.service.ts';
 import { aiService } from './services/ai.service.ts';
 import { blake3Hex } from './cryptographic/hashing/blake3.ts';
 import { sha3Hex } from './cryptographic/hashing/sha3.ts';
@@ -65,11 +66,13 @@ function createSessionContext(niche?: NicheCategory): SecurityContext {
   };
 }
 
+import { scrubDeepObject, redactAllLeaks } from './security/secretLeakGuard.ts';
+
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  res.end(JSON.stringify(payload));
+  res.end(JSON.stringify(scrubDeepObject(payload)));
 }
 
 async function readBody(req: IncomingMessage, maxBytes = 65_536): Promise<string> {
@@ -97,6 +100,12 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 }
 
 function serveStaticFile(res: ServerResponse, urlPath: string, cspNonce: string): void {
+  if (/(?:^|\/)\.|(?:\.(?:env|pem|key|p12|pfx|keystore|jks|bak|sql|log))$/i.test(urlPath)) {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.end('Forbidden');
+    return;
+  }
   const cleanPath =
     urlPath === '/'
       ? 'index.html'
@@ -167,6 +176,7 @@ export function createCleanImageServer(): http.Server {
           pricingTiers: stripeService.getTiers(),
           stripeMode: defaultConfig.stripeConfigured ? 'live' : 'sandbox-preview',
           supabaseMode: supabaseService.mode,
+          ssuoe: ssuoeBridgeService.getStatus(),
           platforms: {
             android: getAndroidSecurityPolicy(),
             ios: getIOSSecurityPolicy(),
@@ -176,6 +186,20 @@ export function createCleanImageServer(): http.Server {
           },
           siemEvents: siemTelemetry.getEvents(15),
         });
+      }
+
+      // === SSUOE v4.0 NATIVE RUST FIPS 204 ML-DSA-87 & SHAMIR BRIDGE ===
+      if (method === 'GET' && pathname === '/api/ssuoe/status') {
+        return sendJson(res, 200, ssuoeBridgeService.getStatus());
+      }
+
+      if (method === 'POST' && pathname === '/api/ssuoe/attest') {
+        const body = await readJsonBody(req);
+        const hostAppId = String(body.hostAppId || 'cleanimage-os').replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'cleanimage-os';
+        const subsystemId = String(body.subsystemId || 'reputation-fortress').replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'reputation-fortress';
+        const proof = ssuoeBridgeService.runNativeMlDsa87Proof(hostAppId, subsystemId);
+        siemTelemetry.emit('ssuoe_native_mldsa87', 'low', `SSUOE Rust ML-DSA-87 & 3-of-5 Shamir attestation verified for ${hostAppId}/${subsystemId}`);
+        return sendJson(res, 200, proof);
       }
 
       // === REPUTATION HQ ===
@@ -347,8 +371,10 @@ export function createCleanImageServer(): http.Server {
 
       sendJson(res, 404, { error: 'Endpoint not found.' });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Internal Server Error';
-      sendJson(res, msg === 'PAYLOAD_TOO_LARGE' ? 413 : 500, { error: msg });
+      const rawMsg = err instanceof Error ? err.message : 'Internal Server Error';
+      const isTooLarge = rawMsg === 'PAYLOAD_TOO_LARGE';
+      const safeMsg = isTooLarge ? 'Request payload exceeds 64 KB security limit.' : redactAllLeaks(rawMsg, true).replace(/\/[\w./-]+/g, '[PATH_REDACTED]');
+      sendJson(res, isTooLarge ? 413 : 500, { error: safeMsg });
     }
   });
 }

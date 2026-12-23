@@ -1,0 +1,8 @@
+[package]
+name = "ssuoe-core"
+version.workspace = true
+edition.workspace = true
+description = "SSUOE v4.0 zero-dependency #![no_std] Post-Quantum Cryptography & Universal Supervisor Engine"
+
+[dependencies]
+# Strictly zero third-party dependencies.

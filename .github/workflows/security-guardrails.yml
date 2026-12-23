@@ -1,0 +1,48 @@
+name: CleanImage Secret, PII & Security Guardrails Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-and-security-gate:
+    name: Zero-Dependency Secret Leak, Audit Agent & TDD Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Enforce Zero Runtime Dependencies
+        run: |
+          node -e "
+            const pkg = JSON.parse(require('node:fs').readFileSync('package.json','utf8'));
+            if (Object.keys(pkg.dependencies || {}).length > 0) {
+              console.error('CleanImage core package.json must maintain zero runtime dependencies.');
+              process.exit(1);
+            }
+          "
+
+      - name: Setup Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Zero-Dependency SSUOE Rust CLI (pqc_compliance_cli)
+        run: cargo build --release --bin pqc_compliance_cli
+
+      - name: Run CleanImage Secret, GitHub Token & PII Leak Guard
+        run: bash scripts/audit-hook.sh
+
+      - name: Run All 21 CleanImage + SSUOE TDD, Audit, Penetration & Red-Team Suites
+        run: npm test
+
+      - name: Verify NIST PQC & Regulatory Compliance
+        run: bash scripts/compliance-check.sh

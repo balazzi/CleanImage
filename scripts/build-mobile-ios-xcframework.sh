@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# SSUOE v4.0 — iOS XCFramework Builder (Device ARM64 + Simulator Universal)
+# Platform: GitHub Actions macos-15 Runner (No Local Mac Required)
+# Output  : dist/mobile/ios/SsuoeFfiSdk.xcframework
+# ==============================================================================
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+OUT_DIR="${REPO_ROOT}/dist/mobile/ios"
+XCFRAMEWORK_PATH="${OUT_DIR}/SsuoeFfiSdk.xcframework"
+HEADERS_DIR="${REPO_ROOT}/crates/ssuoe-ffi-sdk/include"
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  echo "[IOS-XCFW][FAIL] Must run on macOS (use .github/workflows/ssuoe-mobile-native-artifacts.yml on macos-15)." >&2
+  exit 10
+fi
+
+cd "${REPO_ROOT}"
+
+echo "[IOS-XCFW][1/4] Adding Apple iOS Rust targets..."
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+
+echo "[IOS-XCFW][2/4] Compiling libssuoe_ffi_sdk.a (--features mobile-ffi) for device & simulators..."
+cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target aarch64-apple-ios
+cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target aarch64-apple-ios-sim
+cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target x86_64-apple-ios
+
+echo "[IOS-XCFW][3/4] Creating universal simulator static library via lipo..."
+SIM_DIR="${OUT_DIR}/sim-universal"
+mkdir -p "${SIM_DIR}"
+lipo -create \
+  "${REPO_ROOT}/target/aarch64-apple-ios-sim/release/libssuoe_ffi_sdk.a" \
+  "${REPO_ROOT}/target/x86_64-apple-ios/release/libssuoe_ffi_sdk.a" \
+  -output "${SIM_DIR}/libssuoe_ffi_sdk.a"
+
+# Verify exported C-ABI symbols exist in device archive
+echo "[IOS-XCFW][INFO] Verifying C-ABI symbols in aarch64-apple-ios staticlib..."
+SYM_DUMP="$(nm -gU "${REPO_ROOT}/target/aarch64-apple-ios/release/libssuoe_ffi_sdk.a")"
+for req_sym in \
+  "_ssuoe_verify_abi_alignment" \
+  "_ssuoe_derive_pubkey_sha256" \
+  "_ssuoe_seal_universal_attestation" \
+  "_ssuoe_free_string"; do
+  if ! grep -Fq "${req_sym}" <<< "${SYM_DUMP}"; then
+    echo "[IOS-XCFW][FAIL] Missing required C-ABI symbol: ${req_sym}" >&2
+    exit 12
+  fi
+done
+
+echo "[IOS-XCFW][4/4] Packaging SsuoeFfiSdk.xcframework..."
+rm -rf "${XCFRAMEWORK_PATH}"
+xcodebuild -create-xcframework \
+  -library "${REPO_ROOT}/target/aarch64-apple-ios/release/libssuoe_ffi_sdk.a" \
+  -headers "${HEADERS_DIR}" \
+  -library "${SIM_DIR}/libssuoe_ffi_sdk.a" \
+  -headers "${HEADERS_DIR}" \
+  -output "${XCFRAMEWORK_PATH}"
+
+rm -rf "${SIM_DIR}"
+(cd "${OUT_DIR}" && zip -rq SsuoeFfiSdk.xcframework.zip SsuoeFfiSdk.xcframework)
+shasum -a 256 "${OUT_DIR}/SsuoeFfiSdk.xcframework.zip" > "${OUT_DIR}/SsuoeFfiSdk.xcframework.zip.sha256"
+
+echo "[IOS-XCFW][COMPLETE] Built ${XCFRAMEWORK_PATH} and ${OUT_DIR}/SsuoeFfiSdk.xcframework.zip"

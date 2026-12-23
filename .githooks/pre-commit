@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# CleanImage & SSUOE v4.0 — Mandatory Git Pre-Commit Secret, PII & Audit Guardrail
+set -euo pipefail
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACMR || true)"
+
+if [[ -z "$STAGED_FILES" ]]; then
+  exit 0
+fi
+
+# Block forbidden secret/key/env files from ever being staged
+while IFS= read -r f; do
+  case "$f" in
+    .env|.env.local|.env.*|*.pem|*.key|*.p12|*.pfx|*.keystore|*.jks|*.share|*.seed|.npmrc|.netrc|*id_rsa*|*id_ed25519*)
+      if [[ "$f" != ".env.example" ]]; then
+        echo "❌ [PRE-COMMIT BLOCKED] Forbidden credential or key file staged: $f" >&2
+        exit 1
+      fi
+      ;;
+  esac
+done <<< "$STAGED_FILES"
+
+# Scan every staged file with CleanImage's zero-dependency SecretLeakGuard
+cd "$ROOT_DIR"
+STAGED_LIST="$STAGED_FILES" node --experimental-strip-types -e "
+  import { scanRepositoryForLeaks } from './security/secretLeakGuard.ts';
+  const staged = (process.env.STAGED_LIST || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const res = scanRepositoryForLeaks(process.cwd(), { targetFiles: staged });
+  if (!res.clean) {
+    console.error('❌ [PRE-COMMIT BLOCKED] Potential secret or GitHub token leak detected in staged files:');
+    for (const f of res.findings) {
+      console.error('  -', f.filePath + ':' + (f.line ?? 0), '[' + f.ruleId + ']', f.description, f.maskedPreview);
+    }
+    process.exit(1);
+  }
+  console.log('✅ CleanImage Pre-Commit SecretLeakGuard verified', res.filesScanned, 'staged files (0 leaks).');
+"

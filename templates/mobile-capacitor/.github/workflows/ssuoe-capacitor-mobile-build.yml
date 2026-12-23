@@ -1,0 +1,63 @@
+name: SSUOE v4.0 — Capacitor Android & iOS Native Build (Zero Expo EAS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "mobile-v*"
+
+jobs:
+  build-android-aab:
+    name: Build Signed Android App Bundle (Ubuntu Runner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build Firewall-Clean Public Web Bundle (dist-public/)
+        run: |
+          npm ci
+          VITE_BUILD_TARGET=public npm run build:public
+          node scripts/verify-ffi-alignment-and-paths.mjs
+      - name: Sync Capacitor Android & Compile Release AAB
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host-android-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+
+  build-ios-xcarchive:
+    name: Build iOS Archive via macOS Runner (No Local Mac / No Expo EAS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Firewall-Clean Public Web Bundle (dist-public/)
+        run: |
+          npm ci
+          VITE_BUILD_TARGET=public npm run build:public
+          node scripts/verify-ffi-alignment-and-paths.mjs
+      - name: Sync Capacitor iOS & Build Unsigned Archive for App Store Signing
+        run: |
+          npx cap sync ios
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host-ios-xcarchive
+          path: build/App.xcarchive

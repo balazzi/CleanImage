@@ -173,56 +173,26 @@ export function normalizeForSecurityInspection(input: string): string {
   return folded;
 }
 
+import { scanTextForLeaks } from '../security/secretLeakGuard.ts';
+
 export function redactPII(input: string): { text: string; redactions: { type: string; count: number }[] } {
+  const report = scanTextForLeaks(input, { includePii: true, checkHighEntropyAssignments: false });
   const counts = new Map<string, number>();
-  const bump = (type: string): void => {
-    counts.set(type, (counts.get(type) ?? 0) + 1);
-  };
-
-  let text = input;
-
-  // Private keys
-  text = text.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, () => {
-    bump('private_key');
-    return '[REDACTED_PRIVATE_KEY]';
-  });
-
-  // API keys / secrets (OpenAI, Stripe, AWS, GitHub, JWT)
-  text = text.replace(/\b(sk-(?:live|test|proj)?-?[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g, () => {
-    bump('secret_token');
-    return '[REDACTED_SECRET]';
-  });
-
-  // SSN
-  text = text.replace(/\b\d{3}-\d{2}-\d{4}\b/g, () => {
-    bump('ssn');
-    return '[REDACTED_SSN]';
-  });
-
-  // Credit cards (Luhn verified)
-  text = text.replace(/\b(?:\d[ -]*?){13,19}\b/g, (match) => {
-    const digits = match.replace(/[^0-9]/g, '');
-    if (luhnCheck(digits)) {
-      bump('credit_card');
-      return '[REDACTED_PAYMENT_CARD]';
-    }
-    return match;
-  });
-
-  // Emails
-  text = text.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, () => {
-    bump('email');
-    return '[REDACTED_EMAIL]';
-  });
-
-  // Phone numbers (North American / E.164)
-  text = text.replace(/(?<!\d)(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}(?!\d)/g, () => {
-    bump('phone');
-    return '[REDACTED_PHONE]';
-  });
-
+  for (const f of report.findings) {
+    const label =
+      f.ruleId === 'LK-PII-001' ? 'ssn'
+        : f.ruleId === 'LK-PII-002' ? 'credit_card'
+          : f.ruleId === 'LK-PII-003' ? 'email'
+            : f.ruleId === 'LK-PII-004' ? 'phone'
+              : f.ruleId === 'LK-PII-005' ? 'mrn'
+                : f.ruleId === 'LK-PII-006' ? 'iban'
+                  : f.category === 'private_key' ? 'private_key'
+                    : f.category === 'github_secret' ? 'github_token'
+                      : 'secret_token';
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
   return {
-    text,
+    text: report.redactedText,
     redactions: Array.from(counts.entries()).map(([type, count]) => ({ type, count })),
   };
 }

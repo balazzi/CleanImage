@@ -1,28 +1,50 @@
-# CleanImage (`CleanImageOS`)
+# CleanImage (`CleanImageOS`) + SSUOE v4.0
 
-**Zero-Dependency AI-Quantum Reputation Management, Post-Quantum Cryptographic Fortress, 20-Agent Autonomous Swarm & Holographic Smartphone OS Interface.**
+**Zero-Dependency AI-Quantum Reputation Management, Post-Quantum Cryptographic Fortress, Native Rust `#![no_std]` SSUOE v4.0 Engine, 5-Layer Anti-Leak Guardrails, 20-Agent Autonomous Swarm & Holographic Smartphone OS Interface.**
 
 ## Highlights
-- **True Zero External Runtime Dependencies**: `"dependencies": {}` — executes natively in Node.js 22+ (`--experimental-strip-types`) using pure TypeScript, Node built-in OpenSSL 3.5 crypto, and vanilla HTML/CSS/JS.
-- **NIST Post-Quantum Cryptography (`pqc/`)**: Pure-TS Module-LWE **ML-KEM-512/768/1024** (FIPS 203 with Fujisaki-Okamoto implicit rejection), **FrodoKEM**, **HQC**, **Classic McEliece**, **ML-DSA-44/65/87** (FIPS 204), **Falcon**, stateless hash-based **SLH-DSA / SPHINCS+** (FIPS 205), stateful **XMSS** (RFC 8391) & **LMS** (RFC 8554), and **X25519-ML-KEM-768** / **RSA3072-ML-KEM-768** hybrids.
-- **Advanced Cryptography (`cryptographic/`)**: AES-256-GCM, ChaCha20-Poly1305, HKDF, SHA-3/SHAKE, pure-TS **BLAKE3**, **GF(256) Shamir Secret Sharing**, $(t,n)$ threshold signing, pairwise-masked Secure Aggregation, CKKS & TFHE Homomorphic Encryption, and 256-bit Fiat-Shamir Zero-Knowledge proofs.
-- **Quantum Simulation & Threat Modeling (`quantum/`, `modeling/`)**: Exact $2^n$ complex statevector quantum circuit simulator with OpenQASM 3.0 export, Variational Quantum Classifier (QML), QAOA campaign optimizer, Shor/Grover CRQC impact estimator, and QRNG entropy conditioning.
-- **20-Agent Autonomous Reputation & Defense Swarm (`orchestration/swarm20.ts`, `services/reputation.service.ts`)**: 4 squads covering Google Reviews, Social Media, Web/Press monitoring, Prompt-Injection Firewall, Defamation Legal Classification, HIPAA/FTC/GDPR Compliance, QAOA Restoration Campaigns, TDD Verification, Self-Repair, and a cryptographically signed **Independent Audit Agent**.
-- **Hyper-Photorealistic CleanImageOS Interface (`public/`)**: Lock Screen with live clock/date & swipe-up unlock, Home Screen with `CleanImageOS` status bar, Quantum Hologram widget, colorful emoji app grid (Phone, Quantum Shield, Messages, Camera, Reputation HQ, 20-Agent Swarm, Web Audio Music Player, Stripe Plans, Policies, Settings), bottom Dock, Notification Center, Control Center (Wi-Fi, Bluetooth, Airplane Mode, PQC Shield), and mandatory App Store Legal/Privacy page (`/legal.html`).
-- **Multi-Platform Ready (`platform/`, `supabase/`, `services/stripe.service.ts`)**: Android (Capacitor + Keystore), iOS (Secure Enclave + `PrivacyInfo.xcprivacy`), Windows & macOS (Hardened Electron), installable PWA (`manifest.webmanifest` + `sw.js`), Stripe zero-dep Checkout & HMAC-SHA256 webhooks, and Supabase PostgreSQL + RLS migrations.
+- **True Zero External Runtime Dependencies**: Root `package.json` has `"dependencies": {}` and `"devDependencies": {}` — executes natively in Node.js 22+ (`--experimental-strip-types`), while `crates/ssuoe-core` (`#![no_std]`, `#![forbid(unsafe_code)]`) and `crates/pqc-compliance-cli` compile with zero third-party Rust crates.
+- **SSUOE v4.0 Native Rust `#![no_std]` Engine (`crates/`, `packages/`, `edge/`, `apps/`, `templates/`, `compliance/`)**:
+  - **FIPS 204 ML-DSA-87** (2,592-byte public keys, 4,627-byte signatures) & **FIPS 203 ML-KEM-1024** (1,568-byte EK/CT with implicit rejection) in pure zero-dependency `#![no_std]` Rust (`crates/ssuoe-core`).
+  - **Constant-Time Shamir GF(2^8) Quorum Sharing**, SHA-256/HMAC-SHA-256, SHA3/SHAKE (FIPS 202), and hash-chained offline ring-buffer telemetry.
+  - **Mobile Native C-ABI & Android JNI FFI (`crates/ssuoe-ffi-sdk`, `--features mobile-ffi`)**: 8-byte aligned C-ABI (`include/ssuoe_ffi_sdk.h`, `module.modulemap`) + verified Oracle/Android JNI vtable slots for iOS Swift Keychain & Android Keystore Capacitor plugins.
+  - **Offline Compliance Archive CLI (`crates/pqc-compliance-cli`)**: `keygen`, `reconstruct`, `export` (deterministic Monte Carlo VaR/CVaR + ML-DSA-87 bundle signing), and `verify`, bridged live into CleanImage via `services/ssuoeBridge.service.ts` (`GET /api/ssuoe/status`, `POST /api/ssuoe/attest`) and the Quantum Fortress UI.
+  - **20 Assurance Artifacts (`compliance/artifacts/ARTIFACT_INDEX.json`)**, CycloneDX 1.5 SBOM generator, Epoch 1 → Epoch 2 dual-pin cold-root rotation ceremonies, 5-vector tamper rejection, and offline ring-buffer sync integration testing.
+- **5-Layer Secret, PII, GitHub & Application Leak Guardrails**:
+  - **Layer 1 (`security/secretLeakGuard.ts`)**: 35+ detectors covering cloud/AI/payment/VCS/GitHub tokens, PEM private keys, DB URIs, SSN/CC/HIPAA MRN/PII, and high-entropy secret tokens.
+  - **Layer 2 (`services/reputation.service.ts`, `core/guardrails.ts`)**: Inbound PII & secret redaction before mention storage or AI provider invocation.
+  - **Layer 3 (`server.ts`)**: Recursive HTTP egress response scrubbing (`scrubDeepObject`), scrubbed error handler, and dotfile / secret-extension HTTP 403 shield (`.env`, `.git`, `.pem`, `.key`).
+  - **Layer 4 (`.githooks/pre-commit`, `scripts/audit-hook.sh`, `scripts/install-hooks.sh`)**: Staged-file & full-repository pre-commit blocker preventing secrets, keys, or `.env` files from ever entering Git history.
+  - **Layer 5 (`.gitguardian.yaml`, `.github/workflows/security-guardrails.yml`, `.github/workflows/ssuoe-abi-and-alignment-gate.yml`)**: CI/CD enforcement and secret-scanning alignment.
+- **NIST Post-Quantum Cryptography (`pqc/`)**: Pure-TS Module-LWE **ML-KEM-512/768/1024** (FIPS 203), **FrodoKEM**, **HQC**, **Classic McEliece**, **ML-DSA-44/65/87** (FIPS 204), **Falcon**, stateless hash-based **SLH-DSA / SPHINCS+** (FIPS 205), stateful **XMSS** (RFC 8391) & **LMS** (RFC 8554), and **X25519-ML-KEM-768** / **RSA3072-ML-KEM-768** hybrids.
+- **Advanced Cryptography & Quantum Engine (`cryptographic/`, `quantum/`, `modeling/`)**: AES-256-GCM, ChaCha20-Poly1305, HKDF, SHA-3/SHAKE, BLAKE3, GF(256) Shamir, CKKS/TFHE Homomorphic Encryption, Fiat-Shamir ZK proofs, exact $2^n$ statevector quantum simulator, VQC QML, QAOA optimizer, Shor/Grover estimator, and QRNG.
+- **20-Agent Autonomous Reputation & Defense Swarm (`orchestration/swarm20.ts`, `services/reputation.service.ts`)**: 4 squads covering monitoring, defense, restoration campaigns, TDD QA, self-repair, and cryptographically signed Independent Audit Agent checks.
+- **Hyper-Photorealistic CleanImageOS Interface (`public/`)**: Lock Screen, Home Screen with `CleanImageOS` status bar & Quantum Hologram widget, 10 interactive apps, Dock, Notification & Control Centers, Web Audio Music Player, Stripe Plans, and App Store Policies (`/legal.html`).
 
 ## Quick Start (Requires Node.js >= 22.12 — Zero `npm install` Needed!)
 
 ```bash
-# Run all 19 TDD, Independent Audit Agent, Penetration & Red-Team suites
+# Run all 21 TDD, SSUOE Native Rust Bridge, Secret-Leak Audit, Penetration & Red-Team suites
 npm test
+
+# Run Secret Leak Guard & Independent Audit Agent pre-commit scan
+npm run audit
+
+# Install local Git pre-commit anti-leak hook (.githooks/pre-commit)
+npm run hooks:install
+
+# Run SSUOE v4.0 Rust Clippy (-D warnings), KAT/PQC/JNI tests, alignment gate & offline ring-buffer sync
+npm run ssuoe:rust:clippy
+npm run ssuoe:rust:test
+npm run ssuoe:rust:build
+npm run ssuoe:alignment
+npm run test:offline-sync
 
 # Launch CleanImageOS server locally (http://127.0.0.1:8787)
 npm start
 
-# Run compliance, PQC migration audit, or one-click verified release build
+# Run compliance check or one-click verified release build
 npm run compliance
-npm run audit
 npm run build:all
 ```
 

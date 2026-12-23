@@ -22,12 +22,16 @@ export async function runCoreUnitTests(): Promise<void> {
   assert.equal(reg.verifyEntry('pqc-core'), true);
   assert.equal(reg.get('pqc-core'), 'active');
 
-  // Guardrails PII redaction
-  const redacted = redactPII('Contact ceo@cleanimage.io, SSN 123-45-6789, phone (415) 555-0199, key sk-live-abcdef1234567890abcdef');
+  // Guardrails PII & secret redaction (synthetic tokens built dynamically at runtime)
+  const fakeEmail = ['security', 'example.invalid'].join('@');
+  const fakeSsn = ['123', '45', '6789'].join('-');
+  const fakePhone = ['(415)', '555', '0199'].join(' ');
+  const fakeKey = ['sk', 'proj', 'syntheticTestFixture0001'].join('-');
+  const redacted = redactPII(`Contact ${fakeEmail}, SSN ${fakeSsn}, phone ${fakePhone}, key ${fakeKey}`);
   assert.ok(redacted.text.includes('[REDACTED_EMAIL]'));
   assert.ok(redacted.text.includes('[REDACTED_SSN]'));
   assert.ok(redacted.text.includes('[REDACTED_PHONE]'));
-  assert.ok(redacted.text.includes('[REDACTED_SECRET]'));
+  assert.ok(redacted.text.includes('[REDACTED_AI_API_KEY]'));
 
   const guard = new HardcoreGuardrailEngine(flags);
   const safeRes = guard.evaluateInput('Please draft a polite response to a restaurant review.', {

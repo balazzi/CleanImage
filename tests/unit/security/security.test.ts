@@ -4,7 +4,7 @@ import { AdaptiveRateLimiter } from '../../../security/rateLimiter.ts';
 import { AnomalyDetector } from '../../../security/anomalyDetection.ts';
 import { policyEngine } from '../../../security/policyEngine.ts';
 import { stripeService } from '../../../services/stripe.service.ts';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 
 export async function runSecurityUnitTests(): Promise<void> {
   // Zero-trust checks
@@ -44,11 +44,11 @@ export async function runSecurityUnitTests(): Promise<void> {
   );
   assert.equal(ftcFail.compliant, false);
 
-  // Stripe Webhook HMAC-SHA256 verification
-  const secret = 'whsec_test_cleanimage_secret';
+  // Stripe Webhook HMAC-SHA256 verification (ephemeral runtime CSPRNG signing material — zero hardcoded secrets)
+  const runtimeSigningKey = Buffer.from(randomBytes(24)).toString('hex');
   const payload = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed' });
   const ts = Math.floor(Date.now() / 1000);
-  const sig = createHmac('sha256', secret).update(`${ts}.${payload}`).digest('hex');
-  assert.equal(stripeService.verifyWebhookSignature(payload, `t=${ts},v1=${sig}`, secret).valid, true);
-  assert.equal(stripeService.verifyWebhookSignature(payload + 'tamper', `t=${ts},v1=${sig}`, secret).valid, false);
+  const sig = createHmac('sha256', runtimeSigningKey).update(`${ts}.${payload}`).digest('hex');
+  assert.equal(stripeService.verifyWebhookSignature(payload, `t=${ts},v1=${sig}`, runtimeSigningKey).valid, true);
+  assert.equal(stripeService.verifyWebhookSignature(payload + 'tamper', `t=${ts},v1=${sig}`, runtimeSigningKey).valid, false);
 }

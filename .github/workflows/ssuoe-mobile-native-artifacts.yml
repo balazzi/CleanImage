@@ -1,0 +1,69 @@
+name: SSUOE v4.0 — Build Android JNI (.so) & iOS XCFramework Native PQC Artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "crates/ssuoe-core/**"
+      - "crates/ssuoe-ffi-sdk/**"
+      - "scripts/build-mobile-*.sh"
+
+jobs:
+  verify-mobile-ffi-unit-tests:
+    name: Verify C-ABI & JNI Vtable Tests (--features mobile-ffi)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Strict Clippy & Unit Tests (default + mobile-ffi)
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy -p ssuoe-ffi-sdk --all-targets --features mobile-ffi -- -D warnings
+          cargo test -p ssuoe-ffi-sdk --features mobile-ffi -- --nocapture
+
+  build-android-jni-so:
+    name: Build Android arm64-v8a libssuoe_ffi_sdk.so
+    needs: verify-mobile-ffi-unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Compile Android Native JNI Libraries
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          chmod +x scripts/build-mobile-android-so.sh
+          ./scripts/build-mobile-android-so.sh --all-abis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssuoe-v4-android-jnilibs
+          path: dist/mobile/android/jniLibs/
+          retention-days: 90
+
+  build-ios-xcframework:
+    name: Build iOS SsuoeFfiSdk.xcframework (macOS Runner — Zero Local Mac)
+    needs: verify-mobile-ffi-unit-tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Compile & Package SsuoeFfiSdk.xcframework
+        run: |
+          chmod +x scripts/build-mobile-ios-xcframework.sh
+          ./scripts/build-mobile-ios-xcframework.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssuoe-v4-ios-xcframework
+          path: |
+            dist/mobile/ios/SsuoeFfiSdk.xcframework.zip
+            dist/mobile/ios/SsuoeFfiSdk.xcframework.zip.sha256
+          retention-days: 90

@@ -1,0 +1,26 @@
+{
+  "name": "@ssuoe/console-shell",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:public": "VITE_BUILD_TARGET=public vite",
+    "dev:owner": "VITE_BUILD_TARGET=owner vite",
+    "build:public": "VITE_BUILD_TARGET=public vite build",
+    "build:owner": "VITE_BUILD_TARGET=owner vite build",
+    "preview:owner": "VITE_BUILD_TARGET=owner vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

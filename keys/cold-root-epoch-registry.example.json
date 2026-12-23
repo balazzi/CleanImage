@@ -1,0 +1,19 @@
+{
+  "schema": "ssuoe.v4.cold-root-epoch-registry/1.0",
+  "updated_utc": "2026-12-01T00:00:00Z",
+  "pqc_algorithm": "NIST-FIPS-204-ML-DSA-87",
+  "active_epoch": 1,
+  "epochs": [
+    {
+      "epoch": 1,
+      "status": "ACTIVE",
+      "public_key_file": "epoch-01-mldsa87.pub",
+      "pubkey_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "valid_from_period": "2026-12",
+      "valid_until_period": null,
+      "shamir_quorum": "3-of-5",
+      "rotated_from_epoch": null,
+      "created_utc": "2026-12-01T00:00:00Z"
+    }
+  ]
+}

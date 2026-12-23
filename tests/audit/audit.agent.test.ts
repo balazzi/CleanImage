@@ -45,8 +45,6 @@ export async function runAuditAgentTest(): Promise<void> {
     const src = fs.readFileSync(file, 'utf8');
     // Skip eslint.config.js rule string literal mentioning innerHTML
     if (path.basename(file) === 'eslint.config.js') continue;
-    // Skip securityAI.service.ts regex definition itself
-    if (path.basename(file) === 'securityAI.service.ts') continue;
     const codeVerdict = securityAIService.auditAgent.auditCodeArtifact(path.relative(ROOT_DIR, file), src);
     assert.equal(codeVerdict.approved, true, `Audit Agent rejected ${file}: ${codeVerdict.findings.join('; ')}`);
   }

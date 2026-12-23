@@ -11,9 +11,11 @@ import { runProviderFactoryIntegrationTest } from './integration/provider-factor
 import { runGuardrailsFlowIntegrationTest } from './integration/guardrails-flow.test.ts';
 import { runPqcTlsHandshakeIntegrationTest } from './integration/pqc-tls-handshake.test.ts';
 import { runQuantumThreatSimIntegrationTest } from './integration/quantum-threat-sim.test.ts';
+import { runSsuoeNativeBridgeIntegrationTest } from './integration/ssuoe-native-bridge.test.ts';
 import { runAuditAgentTest } from './audit/audit.agent.test.ts';
 import { runComplianceVerificationTest } from './audit/compliance.verification.test.ts';
 import { runCryptographicIntegrityTest } from './audit/cryptographic.integrity.test.ts';
+import { runSecretLeakGuardTest } from './audit/secret-leak-guard.test.ts';
 import { runQuantumAttackPenTest } from './penetration/quantum-attack-sim.ts';
 import { runSideChannelPenTest } from './penetration/side-channel.test.ts';
 import { runFaultInjectionPenTest } from './penetration/fault-injection.test.ts';
@@ -38,9 +40,11 @@ const ALL_TESTS: readonly TestCase[] = [
   { suite: 'integration', name: 'integration/guardrails-flow (20-Agent Swarm)', fn: runGuardrailsFlowIntegrationTest },
   { suite: 'integration', name: 'integration/pqc-tls-handshake + protocols', fn: runPqcTlsHandshakeIntegrationTest },
   { suite: 'integration', name: 'integration/quantum-threat-sim', fn: runQuantumThreatSimIntegrationTest },
+  { suite: 'integration', name: 'integration/ssuoe-v4-native-rust-mldsa87-shamir', fn: runSsuoeNativeBridgeIntegrationTest },
   { suite: 'audit', name: 'audit/independent-audit-agent (content + full codebase scan)', fn: runAuditAgentTest },
   { suite: 'audit', name: 'audit/compliance + live HTTP security headers', fn: runComplianceVerificationTest },
   { suite: 'audit', name: 'audit/cryptographic-integrity + SIEM ledger', fn: runCryptographicIntegrityTest },
+  { suite: 'audit', name: 'audit/secret-pii-github-leak-guard (35+ detectors + repo scan)', fn: runSecretLeakGuardTest },
   { suite: 'penetration', name: 'penetration/quantum-attack-sim + agility', fn: runQuantumAttackPenTest },
   { suite: 'penetration', name: 'penetration/side-channel + zeroization', fn: runSideChannelPenTest },
   { suite: 'penetration', name: 'penetration/fault-injection (ML-KEM & ML-DSA)', fn: runFaultInjectionPenTest },

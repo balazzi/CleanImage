@@ -1,0 +1,4 @@
+module SsuoeFfiSdk {
+    header "ssuoe_ffi_sdk.h"
+    export *
+}

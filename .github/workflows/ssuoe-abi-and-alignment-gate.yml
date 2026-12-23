@@ -1,0 +1,87 @@
+name: SSUOE v4.0 — Universal FFI Alignment, Mobile FFI, Firewall & Offline Sync Gate
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ssuoe-abi-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  abi-alignment-matrix:
+    name: Verify PQC, Mobile FFI, Firewall & Offline Sync (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust Stable + Clippy
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo Build Artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Zero-Dependency Root & COOP/COEP Isolation Headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "
+            const pkg = JSON.parse(require('node:fs').readFileSync('package.json','utf8'));
+            if (Object.keys(pkg.dependencies || {}).length > 0) process.exit(1);
+          "
+          test -f apps/owner-console/public/_headers
+          grep -Eq 'Cross-Origin-Opener-Policy:[[:space:]]*same-origin' apps/owner-console/public/_headers
+          grep -Eq 'Cross-Origin-Embedder-Policy:[[:space:]]*require-corp' apps/owner-console/public/_headers
+
+      - name: Run Strict Clippy (Default Workspace + --features mobile-ffi)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy -p ssuoe-ffi-sdk --all-targets --features mobile-ffi -- -D warnings
+
+      - name: Run --features mobile-ffi C-ABI & Android JNI Vtable Unit Tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p ssuoe-ffi-sdk --features mobile-ffi -- --nocapture
+
+      - name: Build Release Offline CLI (pqc_compliance_cli)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --bin pqc_compliance_cli
+          ls -lh target/release/pqc_compliance_cli*
+
+      - name: Execute Root-Relative ABI Alignment, Artifact Index & Firewall Gate (Root + Nested CWD)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-ffi-alignment-and-paths.mjs
+          (cd scripts && node ./verify-ffi-alignment-and-paths.mjs)
+
+      - name: Execute Offline Ring-Buffer Outage & ML-DSA-87 Hash-Chain Sync Integration Test
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run test:offline-sync

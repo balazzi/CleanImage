@@ -1,0 +1,254 @@
+name: SSUOE v4.0 Monthly ML-DSA-87 Compliance Archive & Supabase Receipt Sync
+
+on:
+  schedule:
+    # Runs at 00:00 UTC on the 1st of every month
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+    inputs:
+      archive_period:
+        description: "Override YYYY-MM period (defaults to current UTC month)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run: build + offline verify + 5-vector tamper test without uploading to R2/Supabase"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  CARGO_TERM_COLOR: always
+  R2_BUCKET: ssuoe-compliance-worm
+
+jobs:
+  build-verify-archive:
+    name: Build, Verify Offline (5-Vector Gate), Commit WORM R2 & Sync Supabase Receipt
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SSUOE v4.0 repository
+        uses: actions/checkout@v4
+
+      - name: Determine Archive Period & Timestamp
+        id: period
+        shell: bash
+        run: |
+          PERIOD="${{ github.event.inputs.archive_period }}"
+          if [[ -z "${PERIOD}" ]]; then
+            PERIOD="$(date -u '+%Y-%m')"
+          fi
+          UTC_TS="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+          echo "value=${PERIOD}" >> "$GITHUB_OUTPUT"
+          echo "utc_ts=${UTC_TS}" >> "$GITHUB_OUTPUT"
+          echo "archive_name=ssuoe-v4-compliance-${PERIOD}.tar.gz" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Rust Stable Toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build Zero-Dependency Rust Verifier (pqc_compliance_cli)
+        shell: bash
+        run: |
+          cargo build --release --bin pqc_compliance_cli
+          ls -lh target/release/pqc_compliance_cli
+
+      - name: Generate CycloneDX 1.5 SBOM, 20-Artifact Snapshot & ML-DSA-87 Signed Bundle
+        shell: bash
+        env:
+          MLDSA87_SIGNING_KEY_HEX: ${{ secrets.SSUOE_MLDSA87_SIGNING_KEY_HEX }}
+        run: |
+          set -euo pipefail
+          PERIOD="${{ steps.period.outputs.value }}"
+          UTC_TS="${{ steps.period.outputs.utc_ts }}"
+          OUT_DIR="dist/compliance-${PERIOD}"
+          mkdir -p "${OUT_DIR}"
+
+          # 1. Generate deterministic CycloneDX 1.5 SBOM with zero external installs
+          node scripts/generate-cyclonedx-sbom.mjs \
+            --out "${OUT_DIR}/ssuoe-v4-${PERIOD}.cdx.sbom.json" \
+            --timestamp "${UTC_TS}"
+
+          # 2. Ensure 20 assurance artifacts exist and include snapshot
+          if [[ ! -f "compliance/artifacts/ARTIFACT_INDEX.json" ]]; then
+            chmod +x scripts/bootstrap-ssuoe-compliance-artifacts.sh
+            ./scripts/bootstrap-ssuoe-compliance-artifacts.sh
+          fi
+          cp -R compliance/artifacts "${OUT_DIR}/governance-artifacts"
+
+          # 3. Export FIPS 204 ML-DSA-87 signed compliance bundle + audit log + detached 4,627 B .sig
+          ./target/release/pqc_compliance_cli export \
+            --period "${PERIOD}" \
+            --generated-utc "${UTC_TS}" \
+            --out-bundle "${OUT_DIR}/ssuoe-v4-compliance-bundle-${PERIOD}.json" \
+            --out-audit-log "${OUT_DIR}/ssuoe-v4-audit-${PERIOD}.jsonl" \
+            --out-sig "${OUT_DIR}/ssuoe-v4-compliance-bundle-${PERIOD}.sig"
+
+          # 4. Generate SHA256SUMS and manifest.json
+          (
+            cd "${OUT_DIR}"
+            sha256sum \
+              "ssuoe-v4-compliance-bundle-${PERIOD}.json" \
+              "ssuoe-v4-compliance-bundle-${PERIOD}.sig" \
+              "ssuoe-v4-${PERIOD}.cdx.sbom.json" \
+              "ssuoe-v4-audit-${PERIOD}.jsonl" \
+              "governance-artifacts/ARTIFACT_INDEX.json" > SHA256SUMS
+
+            BUNDLE_SHA="$(sha256sum "ssuoe-v4-compliance-bundle-${PERIOD}.json" | awk '{print $1}')"
+            SIG_SHA="$(sha256sum "ssuoe-v4-compliance-bundle-${PERIOD}.sig" | awk '{print $1}')"
+            SBOM_SHA="$(sha256sum "ssuoe-v4-${PERIOD}.cdx.sbom.json" | awk '{print $1}')"
+            LOG_SHA="$(sha256sum "ssuoe-v4-audit-${PERIOD}.jsonl" | awk '{print $1}')"
+            IDX_SHA="$(sha256sum "governance-artifacts/ARTIFACT_INDEX.json" | awk '{print $1}')"
+
+            cat > "manifest-${PERIOD}.json" <<EOF
+          {
+            "schema": "ssuoe.v4.compliance-manifest/1.0",
+            "period": "${PERIOD}",
+            "generated_utc": "${UTC_TS}",
+            "pqc_standard": "NIST-FIPS-204-ML-DSA-87",
+            "artifacts": {
+              "ssuoe-v4-compliance-bundle-${PERIOD}.json": "${BUNDLE_SHA}",
+              "ssuoe-v4-compliance-bundle-${PERIOD}.sig": "${SIG_SHA}",
+              "ssuoe-v4-${PERIOD}.cdx.sbom.json": "${SBOM_SHA}",
+              "ssuoe-v4-audit-${PERIOD}.jsonl": "${LOG_SHA}",
+              "governance-artifacts/ARTIFACT_INDEX.json": "${IDX_SHA}"
+            }
+          }
+          EOF
+          )
+
+          # 5. Package deterministic tar.gz archive
+          tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 --numeric-owner \
+            -czf "dist/${{ steps.period.outputs.archive_name }}" -C "${OUT_DIR}" .
+
+      - name: Materialize Cold-Root Public Key (No Signing Key Exposed)
+        shell: bash
+        env:
+          COLD_ROOT_PUBKEY_B64: ${{ secrets.SSUOE_COLD_ROOT_MLDSA87_PUB_B64 }}
+        run: |
+          mkdir -p .audit-keys
+          printf '%s' "${COLD_ROOT_PUBKEY_B64}" | base64 -d > .audit-keys/cold-root-mldsa87.pub
+          chmod 400 .audit-keys/cold-root-mldsa87.pub
+
+      # ======================================================================
+      # MANDATORY PRE-UPLOAD GATE: Credential-Stripped Offline Verification
+      # ======================================================================
+      - name: Mandatory Pre-Upload Gate — Offline ML-DSA-87 & 5-Vector Tamper Suite
+        shell: bash
+        env:
+          PINNED_ROOT_PK_SHA256: ${{ vars.SSUOE_PINNED_COLD_ROOT_PK_SHA256 }}
+        run: |
+          set -euo pipefail
+          chmod +x scripts/verify-r2-archive-offline.sh
+          ./scripts/verify-r2-archive-offline.sh \
+            --archive "dist/${{ steps.period.outputs.archive_name }}" \
+            --pubkey ".audit-keys/cold-root-mldsa87.pub" \
+            --pinned-pk-sha256 "${PINNED_ROOT_PK_SHA256}" \
+            --cli-bin "./target/release/pqc_compliance_cli" \
+            --run-tamper-tests \
+            --out-receipt "dist/auditor-receipt-${{ steps.period.outputs.value }}.json"
+
+          cat "dist/auditor-receipt-${{ steps.period.outputs.value }}.json"
+
+      # ======================================================================
+      # LIVE COMMIT: WORM Cloudflare R2 + 409 Overwrite Probe + Supabase Sync
+      # ======================================================================
+      - name: Commit Archive to WORM Cloudflare R2 & Probe Immutability
+        if: ${{ inputs.dry_run != true }}
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_R2_WRITE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          PERIOD="${{ steps.period.outputs.value }}"
+          ARCHIVE_KEY="archives/${PERIOD}/${{ steps.period.outputs.archive_name }}"
+          RECEIPT_KEY="receipts/${PERIOD}/auditor-receipt-${PERIOD}.json"
+
+          npx --yes wrangler r2 object put "${R2_BUCKET}/${ARCHIVE_KEY}" \
+            --file "dist/${{ steps.period.outputs.archive_name }}" \
+            --content-type "application/gzip" \
+            --if-none-match "*" \
+            --remote
+
+          npx --yes wrangler r2 object put "${R2_BUCKET}/${RECEIPT_KEY}" \
+            --file "dist/auditor-receipt-${PERIOD}.json" \
+            --content-type "application/json" \
+            --if-none-match "*" \
+            --remote
+
+          # Post-upload WORM probe: overwrite MUST fail with ObjectLockedByBucketPolicy
+          printf 'worm-immutability-probe' > /tmp/worm_probe.bin
+          set +e
+          PROBE_OUT="$(npx --yes wrangler r2 object put "${R2_BUCKET}/${ARCHIVE_KEY}" --file /tmp/worm_probe.bin --remote 2>&1)"
+          PROBE_RC=$?
+          set -e
+
+          if [[ "${PROBE_RC}" -eq 0 ]]; then
+            echo "CRITICAL: WORM lock failed! Overwrite succeeded on ${ARCHIVE_KEY}." >&2
+            exit 99
+          fi
+          echo "WORM immutability confirmed (overwrite rejected): ${PROBE_OUT}"
+
+      - name: Sync Verified Auditor Receipt to Supabase (ssuoe_worm_audit_receipts)
+        if: ${{ inputs.dry_run != true }}
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ARCHIVE_PERIOD: ${{ steps.period.outputs.value }}
+          ARCHIVE_NAME: ${{ steps.period.outputs.archive_name }}
+        run: |
+          set -euo pipefail
+          node - <<'NODE_EOF'
+          import fs from "node:fs";
+
+          const period = process.env.ARCHIVE_PERIOD;
+          const archiveName = process.env.ARCHIVE_NAME;
+          const receiptPath = `dist/auditor-receipt-${period}.json`;
+          const receipt = JSON.parse(fs.readFileSync(receiptPath, "utf8"));
+
+          const row = {
+            archive_period: period,
+            verdict: receipt.verdict,
+            air_gapped_mode: Boolean(receipt.air_gapped_mode),
+            pqc_algorithm: receipt.pqc_algorithm,
+            cold_root_pubkey_sha256: receipt.cold_root_pubkey_sha256,
+            archive_sha256: receipt.archive_sha256,
+            tamper_rejection_suite: receipt.tamper_rejection_suite,
+            r2_archive_key: `archives/${period}/${archiveName}`,
+            r2_receipt_key: `receipts/${period}/auditor-receipt-${period}.json`,
+            receipt_json: receipt,
+            verified_at_utc: receipt.verified_at_utc,
+          };
+
+          const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/ssuoe_worm_audit_receipts`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+              Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+              Prefer: "return=representation",
+            },
+            body: JSON.stringify(row),
+          });
+
+          if (!res.ok) {
+            console.error(`[SUPABASE-SYNC][FAIL] HTTP ${res.status}: ${await res.text()}`);
+            process.exit(1);
+          }
+          console.log(`[SUPABASE-SYNC][PASS] Committed verified receipt for ${period} to ssuoe_worm_audit_receipts.`);
+          NODE_EOF
+
+      - name: Upload Verification Receipt as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssuoe-v4-audit-receipt-${{ steps.period.outputs.value }}
+          path: dist/auditor-receipt-${{ steps.period.outputs.value }}.json
+          retention-days: 90

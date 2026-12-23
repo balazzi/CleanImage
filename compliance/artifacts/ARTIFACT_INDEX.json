@@ -1,0 +1,27 @@
+{
+  "schema": "ssuoe.v4.compliance-artifact-index/1.0",
+  "generated_utc": "2026-12-23T17:43:59Z",
+  "total_artifacts": 20,
+  "artifacts": [
+    {"path": "01-safety/FMEA-SSUOE-v4.md", "sha256": "c7623060b164d0831be632bd904b4bb910d5ca18c53626431f2cfd6b726234b7"},
+    {"path": "01-safety/FMEDA-SSUOE-v4.md", "sha256": "63d0f5cbd04db623347d04325198db85d730f9ff68b0075ee14314e5573ea902"},
+    {"path": "01-safety/FTA-SSUOE-v4.md", "sha256": "b92415fac0f193567e4da9d4c5af600171f9891046dc194a871cf26a899321d7"},
+    {"path": "01-safety/HAZOP-SSUOE-v4.md", "sha256": "ca09f72e22e6a3d6f287bc2adc7fdfa6d7131e701d3a096b7ebb1f9669b8f3e8"},
+    {"path": "01-safety/LOPA-SSUOE-v4.md", "sha256": "b1a6c1e07dbd5bbc502f815b6c743d89dfa6da50f7245b44ba8943b958be2e1f"},
+    {"path": "02-software/SCMP-SSUOE-v4.md", "sha256": "fe221844dc5aca0b5e9f6756eab58cd3783e1bc13fd8f8407a8f15f8285f548d"},
+    {"path": "02-software/SDS-SSUOE-v4.md", "sha256": "44aa0e498f959610b615c9f6d34c518725c30f088358761684fd835fddd9a945"},
+    {"path": "02-software/SMP-SSUOE-v4.md", "sha256": "7c79f3296ea08ed731919b76175ed2ff77f4f43f46d5ebba97681cc43f10b3a1"},
+    {"path": "02-software/SQAP-SSUOE-v4.md", "sha256": "de17d95b91d10cb9b10f98ac27621c46fa95a1724d819d16bfa977cfbd3867ff"},
+    {"path": "02-software/SRS-SSUOE-v4.md", "sha256": "0d585fecf8d928b2906807a607b9a0581d65adcf25bf1c3279591e4556616bb3"},
+    {"path": "02-software/STP-SSUOE-v4.md", "sha256": "76ad9fc9c51d5b9ee3878c4c1e2de09ed4253c6fb1172a78521f539bd81ae42c"},
+    {"path": "02-software/SVP-SSUOE-v4.md", "sha256": "2fdf06087d5978fdb033f0b13046ed080c7fc1790a6caeee7a6235dc34db9275"},
+    {"path": "02-software/VV-Report-SSUOE-v4.md", "sha256": "4fccfb92511353967ab7f0fb616664fc40f4bde2a8d696a12c6d5f0dd1e52fc8"},
+    {"path": "03-assurance/Pentest-Package-SSUOE-v4.md", "sha256": "29fa91b38d2ff71612dd51ca3ccfc3bfb5239f736e50f873d676bd0baf8f68aa"},
+    {"path": "03-assurance/Safety-Case-SSUOE-v4.md", "sha256": "f87d16b422520a3004ca7caaa415434e65435ffb28cc9a609dd6462638386f77"},
+    {"path": "03-assurance/Security-Case-SSUOE-v4.md", "sha256": "8de2798f163572119ad28789d2fa89a6d14585034b14bf50318bb57cabf0d3c0"},
+    {"path": "03-assurance/Threat-Model-STRIDE-DREAD.md", "sha256": "56368d978771252221470eb7b34be4b959e5aabb30ee0b38d96a6b5af21fe3bf"},
+    {"path": "04-hardware/EMC-Qualification-SSUOE-v4.md", "sha256": "3d180b82c007755389ee98ebd8e6870e02bcc6c6ee6f9648046fc5bc183ddd14"},
+    {"path": "04-hardware/Environmental-Qual-SSUOE-v4.md", "sha256": "0587b5dcffc87f27ffcad576893c6bd6f024a86936bf8a3da61540288923815f"},
+    {"path": "04-hardware/MTBF-Prediction-SSUOE-v4.md", "sha256": "61ab57a4939698946583fce2359cfe14548306867de8b51af30ba1ca9ab097f7"}
+  ]
+}

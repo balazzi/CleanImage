@@ -1,0 +1,15 @@
+{
+  "name": "ssuoe-v4-telemetry-sink",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "r2_buckets": [
+    {
+      "binding": "COMPLIANCE_WORM",
+      "bucket_name": "ssuoe-compliance-worm"
+    }
+  ],
+  "vars": {
+    // Override per environment with your comma-separated host & owner console origins
+    "SSUOE_ALLOWED_ORIGINS": "http://localhost:5173,http://localhost:4173"
+  }
+}

@@ -21,10 +21,12 @@
 - **20-Agent Autonomous Reputation & Defense Swarm (`orchestration/swarm20.ts`, `services/reputation.service.ts`)**: 4 squads covering monitoring, defense, restoration campaigns, TDD QA, self-repair, cryptographically signed Independent Audit Agent checks, and live SSUOE ML-DSA-87 telemetry attestation.
 - **Hyper-Photorealistic CleanImageOS Interface (`public/`)**: Lock Screen, Home Screen with `CleanImageOS` status bar & Quantum Hologram widget, 10 interactive apps, Dock, Notification & Control Centers, Web Audio Music Player, Stripe Plans, and App Store Policies (`/legal.html`).
 
+- **Multi-Platform Ready (`platform/`, `supabase/`, `services/stripe.service.ts`)**: Android (`AndroidManifest.xml`, `network_security_config.xml`, Capacitor Keystore + JNI `.so`), iOS (`Info.plist`, `PrivacyInfo.xcprivacy`, Secure Enclave + XCFramework), Windows & macOS (Hardened Electron `electron-main.cjs`/`electron-preload.cjs` + `entitlements.mac.plist`), installable PWA (`WebAuthn` + `manifest.webmanifest` + `sw.js`), Stripe multi-`v1` replay-protected webhooks, and Supabase table-validated RLS adapter.
+
 ## Quick Start (Requires Node.js >= 22.12 — Zero `npm install` Needed!)
 
 ```bash
-# Run all 22 TDD, SSUOE Native Rust Bridge, Secret-Leak Audit, Penetration & Red-Team suites
+# Run all 23 TDD, SSUOE Native Rust Bridge, Secret-Leak Audit, HTTP Hardening, Penetration & Red-Team suites
 npm test
 
 # Run Secret Leak Guard & Independent Audit Agent pre-commit scan

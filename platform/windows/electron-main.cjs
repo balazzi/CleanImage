@@ -1,6 +1,7 @@
 /**
  * CleanImage Desktop Shell (Windows & macOS Electron Hardened Main Process)
- * Enforces contextIsolation: true, sandbox: true, nodeIntegration: false, and local CleanImage server bootstrap.
+ * Enforces contextIsolation: true, sandbox: true, nodeIntegration: false,
+ * strict preload bridge, navigation confinement to 127.0.0.1, and popup denial.
  */
 'use strict';
 
@@ -17,15 +18,30 @@ function createCleanImageDesktopConfig() {
     backgroundColor: '#040608',
     titleBarStyle: 'hiddenInset',
     webPreferences: {
+      preload: path.join(__dirname, 'electron-preload.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
       webSecurity: true,
       allowRunningInsecureContent: false,
+      enableRemoteModule: false,
+      navigateOnDragDrop: false,
     },
     entryUrl: 'http://127.0.0.1:8787',
     staticFallback: path.join(__dirname, '..', '..', 'public', 'index.html'),
   };
+}
+
+function isAllowedDesktopUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')) ||
+      parsed.protocol === 'file:'
+    );
+  } catch {
+    return false;
+  }
 }
 
 if (typeof process !== 'undefined' && process.versions && process.versions.electron) {
@@ -33,6 +49,12 @@ if (typeof process !== 'undefined' && process.versions && process.versions.elect
   const cfg = createCleanImageDesktopConfig();
   app.whenReady().then(() => {
     const win = new BrowserWindow(cfg);
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (event, targetUrl) => {
+      if (!isAllowedDesktopUrl(targetUrl)) {
+        event.preventDefault();
+      }
+    });
     win.loadURL(cfg.entryUrl).catch(() => win.loadFile(cfg.staticFallback));
   });
   app.on('window-all-closed', () => {
@@ -40,4 +62,4 @@ if (typeof process !== 'undefined' && process.versions && process.versions.elect
   });
 }
 
-module.exports = { createCleanImageDesktopConfig };
+module.exports = { createCleanImageDesktopConfig, isAllowedDesktopUrl };

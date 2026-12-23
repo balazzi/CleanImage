@@ -13,8 +13,10 @@ import type { NicheCategory, QuantumAlgorithmFamily, SecurityContext, Subscripti
 import { reputationService } from './services/reputation.service.ts';
 import { pqcService } from './pqc/pqc.service.ts';
 import { pqcRegistry } from './pqc/registry.ts';
-import { quantumAIService } from './quantum/quantumAI.service.ts';
-import { securityAIService } from './security/securityAI.service.ts';
+import { quantumService } from './services/quantum.service.ts';
+import { securityService } from './services/security.service.ts';
+import { modelingService } from './services/modeling.service.ts';
+import { encryptedInferenceService } from './services/encryptedInference.service.ts';
 import { moderationService } from './services/moderation.service.ts';
 import { orchestrationService } from './services/orchestration.service.ts';
 import { autonomousSwarm20 } from './orchestration/swarm20.ts';
@@ -28,16 +30,25 @@ import { blake3Hex } from './cryptographic/hashing/blake3.ts';
 import { sha3Hex } from './cryptographic/hashing/sha3.ts';
 import { generateZKProof } from './cryptographic/zk/snark.ts';
 import { verifyZKProof } from './cryptographic/zk/verifier.ts';
+import { zkProofRegistry } from './cryptographic/zk/proofRegistry.ts';
+import { analyzeAllNistLatticeSchemes } from './modeling/latticeAttackModel.ts';
+import { analyzeGroverImpact } from './modeling/groverImpact.ts';
+import { computeCompositeRiskScore } from './modeling/riskScoringAI.ts';
 import { constantTimeEqual, randomUUID } from './utils/secureRandom.ts';
+import { sanitizeUserInput } from './utils/sanitizer.ts';
 import { securityMetrics } from './utils/metrics.ts';
 import { getAndroidSecurityPolicy } from './platform/android/keystore.ts';
 import { getIOSSecurityPolicy } from './platform/ios/secureEnclave.ts';
 import { getWindowsSecurityPolicy } from './platform/windows/tpmBitlocker.ts';
 import { getMacOSSecurityPolicy } from './platform/macos/filevaultEnclave.ts';
 import { getWebCryptoPosture } from './platform/web/wasmCrypto.ts';
+import { createWebAuthnChallenge } from './platform/pwa/webAuthn.ts';
+import { getServerSecurityPosture } from './platform/server/hsmTee.ts';
+import { scrubDeepObject, redactAllLeaks } from './security/secretLeakGuard.ts';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
+const REAL_PUBLIC_DIR = fs.realpathSync(PUBLIC_DIR);
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -51,6 +62,8 @@ const MIME_TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
 };
+
+const POISON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function createSessionContext(niche?: NicheCategory): SecurityContext {
   return {
@@ -66,7 +79,24 @@ function createSessionContext(niche?: NicheCategory): SecurityContext {
   };
 }
 
-import { scrubDeepObject, redactAllLeaks } from './security/secretLeakGuard.ts';
+function resolveSafeOrigin(req: IncomingMessage): string {
+  const configured = process.env.CLEANIMAGE_PUBLIC_ORIGIN?.trim();
+  if (configured) {
+    try {
+      const u = new URL(configured);
+      if (u.protocol === 'https:' || u.hostname === '127.0.0.1' || u.hostname === 'localhost') {
+        return u.origin;
+      }
+    } catch {
+      // ignore invalid env origin
+    }
+  }
+  const hostHeader = String(req.headers.host || '').trim();
+  if (/^(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/i.test(hostHeader)) {
+    return `http://${hostHeader}`;
+  }
+  return `http://${defaultConfig.host}:${defaultConfig.port}`;
+}
 
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.statusCode = status;
@@ -96,16 +126,41 @@ async function readBody(req: IncomingMessage, maxBytes = 65_536): Promise<string
 async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const raw = await readBody(req);
   if (!raw.trim()) return {};
-  return JSON.parse(raw) as Record<string, unknown>;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw, (key, value) => (POISON_KEYS.has(key) ? undefined : value));
+  } catch {
+    throw new Error('INVALID_JSON');
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('INVALID_JSON');
+  }
+  return parsed as Record<string, unknown>;
 }
 
-function serveStaticFile(res: ServerResponse, urlPath: string, cspNonce: string): void {
-  if (/(?:^|\/)\.|(?:\.(?:env|pem|key|p12|pfx|keystore|jks|bak|sql|log))$/i.test(urlPath)) {
+function serveStaticFile(res: ServerResponse, rawUrlPath: string, cspNonce: string, isHead = false): void {
+  let urlPath: string;
+  try {
+    urlPath = decodeURIComponent(rawUrlPath);
+  } catch {
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.end('Bad Request');
+    return;
+  }
+
+  if (
+    urlPath.includes('\0') ||
+    urlPath.includes('\\') ||
+    urlPath.includes('..') ||
+    /(?:^|\/)\.|(?:\.(?:env|pem|key|p12|pfx|keystore|jks|bak|sql|log))$/i.test(urlPath)
+  ) {
     res.statusCode = 403;
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.end('Forbidden');
     return;
   }
+
   const cleanPath =
     urlPath === '/'
       ? 'index.html'
@@ -125,38 +180,56 @@ function serveStaticFile(res: ServerResponse, urlPath: string, cspNonce: string)
     return;
   }
 
-  const ext = path.extname(resolved).toLowerCase();
+  // Symlink escape containment check
+  const realResolved = fs.realpathSync(resolved);
+  if (!realResolved.startsWith(REAL_PUBLIC_DIR + path.sep) && realResolved !== REAL_PUBLIC_DIR) {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.end('Forbidden');
+    return;
+  }
+
+  const ext = path.extname(realResolved).toLowerCase();
   res.setHeader('Content-Type', MIME_TYPES[ext] ?? 'application/octet-stream');
 
   if (ext === '.html') {
-    const html = fs.readFileSync(resolved, 'utf8').replaceAll('{{CSP_NONCE}}', cspNonce);
+    const html = fs.readFileSync(realResolved, 'utf8').replaceAll('{{CSP_NONCE}}', cspNonce);
     res.setHeader('Cache-Control', 'no-store');
     res.statusCode = 200;
-    res.end(html);
+    res.end(isHead ? undefined : html);
     return;
   }
 
   res.setHeader('Cache-Control', ext === '.jpg' || ext === '.png' ? 'public, max-age=86400' : 'no-cache');
   res.statusCode = 200;
-  fs.createReadStream(resolved).pipe(res);
+  if (isHead) {
+    res.end();
+    return;
+  }
+  fs.createReadStream(realResolved).pipe(res);
 }
 
 export function createCleanImageServer(): http.Server {
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     try {
       const gateway = applyApiGatewaySecurityHeaders(req, res);
       if (!gateway.allowed) return;
 
-      const parsed = new URL(req.url ?? '/', `http://${req.headers.host || '127.0.0.1'}`);
+      let parsed: URL;
+      try {
+        parsed = new URL(req.url ?? '/', 'http://127.0.0.1');
+      } catch {
+        return sendJson(res, 400, { error: 'Malformed request URL.' });
+      }
       const pathname = parsed.pathname;
-      const method = req.method ?? 'GET';
+      const method = (req.method ?? 'GET').toUpperCase();
       securityMetrics.inc('http_requests_total');
 
       // === PROMETHEUS METRICS ===
-      if (method === 'GET' && pathname === '/metrics') {
+      if ((method === 'GET' || method === 'HEAD') && pathname === '/metrics') {
         res.statusCode = 200;
         res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
-        res.end(securityMetrics.toPrometheusText());
+        res.end(method === 'HEAD' ? undefined : securityMetrics.toPrometheusText());
         return;
       }
 
@@ -183,8 +256,44 @@ export function createCleanImageServer(): http.Server {
             windows: getWindowsSecurityPolicy(),
             macos: getMacOSSecurityPolicy(),
             web: getWebCryptoPosture(),
+            pwa: { webAuthnReady: true, rpName: 'CleanImageOS', userVerification: 'required' },
+            server: getServerSecurityPosture(),
           },
           siemEvents: siemTelemetry.getEvents(15),
+        });
+      }
+
+      // === WEBAUTHN PASSKEY CHALLENGE ===
+      if (method === 'POST' && pathname === '/api/auth/webauthn/challenge') {
+        const safeOrigin = resolveSafeOrigin(req);
+        const rpId = new URL(safeOrigin).hostname;
+        return sendJson(res, 200, createWebAuthnChallenge(rpId));
+      }
+
+      // === QUANTUM THREAT MODELING, LATTICE CORE-SVP, GROVER, NATIVE VAR & ENCRYPTED INFERENCE ===
+      if (method === 'POST' && pathname === '/api/modeling/assess') {
+        const body = await readJsonBody(req);
+        const brandValuationUsd = body.brandValuationUsd ? Number(body.brandValuationUsd) : 2_500_000;
+        const riskInput = {
+          dataShelfLifeYears: Number(body.dataShelfLifeYears ?? 10),
+          usesPqcHybrid: body.usesPqcHybrid !== false,
+          auditAgentEnabled: true,
+          negativeReviewVelocity: Number(body.negativeReviewVelocity ?? 2),
+          defamationSignals: Number(body.defamationSignals ?? 1),
+          promptInjectionAttempts: Number(body.promptInjectionAttempts ?? 0),
+          brandValuationUsd,
+        };
+        const threatReport = modelingService.generateFullThreatModel(
+          String(body.sourceSample || 'X25519-ML-KEM-768 ML-DSA-87 AES-256-GCM SHA3-256'),
+          riskInput,
+        );
+        const encryptedRisk = encryptedInferenceService.scoreEncryptedSentiment([0.4, 0.25, 0.15]);
+        return sendJson(res, 200, {
+          threatReport,
+          compositeRisk: threatReport.compositeRisk ?? computeCompositeRiskScore(riskInput),
+          latticeMatrix: analyzeAllNistLatticeSchemes(),
+          groverAes256: analyzeGroverImpact('AES-256-GCM', 256),
+          encryptedRisk,
         });
       }
 
@@ -247,7 +356,7 @@ export function createCleanImageServer(): http.Server {
         const env = ssuoeBridgeService.emitAttestedTelemetry(
           String(body.hostAppId || 'cleanimage-os'),
           String(body.subsystemId || 'reputation-fortress'),
-          String(body.payload || 'status=nominal'),
+          sanitizeUserInput(String(body.payload || 'status=nominal'), 240),
         );
         return sendJson(res, 201, env);
       }
@@ -259,7 +368,7 @@ export function createCleanImageServer(): http.Server {
 
       if (method === 'POST' && pathname === '/api/reputation/respond') {
         const body = await readJsonBody(req);
-        const entityName = String(body.entityName || 'Vespera Fine Bistro');
+        const entityName = sanitizeUserInput(String(body.entityName || 'Vespera Fine Bistro'), 120);
         const niche = (String(body.niche || 'restaurants') as NicheCategory);
         const source = (String(body.source || 'google_reviews') as 'google_reviews');
         const content = String(body.content || '');
@@ -271,7 +380,7 @@ export function createCleanImageServer(): http.Server {
           entityName,
           niche,
           source,
-          authorHandle: body.authorHandle ? String(body.authorHandle) : undefined,
+          authorHandle: body.authorHandle ? sanitizeUserInput(String(body.authorHandle), 80) : undefined,
           rating,
           content,
           context: ctx,
@@ -288,9 +397,9 @@ export function createCleanImageServer(): http.Server {
 
       if (method === 'POST' && pathname === '/api/reputation/campaign') {
         const body = await readJsonBody(req);
-        const entityName = String(body.entityName || 'Protected Brand');
+        const entityName = sanitizeUserInput(String(body.entityName || 'Protected Brand'), 120);
         const niche = String(body.niche || 'small_businesses') as NicheCategory;
-        const objective = String(body.objective || 'Elevate authoritative brand narratives and restore 4.9★ trust.');
+        const objective = sanitizeUserInput(String(body.objective || 'Elevate authoritative brand narratives and restore 4.9★ trust.'), 400);
         const campaign = reputationService.launchCampaign(entityName, niche, objective);
         return sendJson(res, 201, { campaign });
       }
@@ -302,7 +411,7 @@ export function createCleanImageServer(): http.Server {
         const niche = (body.niche ? String(body.niche) : 'small_businesses') as NicheCategory;
         const ctx = createSessionContext(niche);
         const mod = moderationService.moderate(text, ctx);
-        const audit = securityAIService.auditAgent.auditContent(mod.sanitizedText, ctx, { niche });
+        const audit = securityService.auditAgent.auditContent(mod.sanitizedText, ctx, { niche });
         return sendJson(res, 200, { moderation: mod, auditVerdict: audit });
       }
 
@@ -311,7 +420,7 @@ export function createCleanImageServer(): http.Server {
         const body = await readJsonBody(req);
         const kemAlg = (String(body.kem || cryptoAgility.getState().activeHybrid) as QuantumAlgorithmFamily);
         const sigAlg = (String(body.signature || cryptoAgility.getState().activeSignature) as QuantumAlgorithmFamily);
-        const messageText = String(body.message || 'CleanImageOS Quantum-Resistant Reputation Integrity Seal');
+        const messageText = sanitizeUserInput(String(body.message || 'CleanImageOS Quantum-Resistant Reputation Integrity Seal'), 512);
 
         const t0 = performance.now();
         const kemKp = pqcService.generateKeyPair(kemAlg);
@@ -329,6 +438,7 @@ export function createCleanImageServer(): http.Server {
 
         const zk = generateZKProof(BigInt(`0x${sha3Hex(messageText).slice(0, 16)}`), 'cleanimage-fortress-demo');
         const zkValid = verifyZKProof(zk);
+        if (zkValid) zkProofRegistry.register(zk);
 
         return sendJson(res, 200, {
           kem: {
@@ -355,6 +465,7 @@ export function createCleanImageServer(): http.Server {
             proofId: zk.proofId,
             scheme: zk.scheme,
             verified: zkValid,
+            registeredProofsCount: zkProofRegistry.list().length,
           },
         });
       }
@@ -363,10 +474,10 @@ export function createCleanImageServer(): http.Server {
       if (method === 'POST' && pathname === '/api/quantum/simulate') {
         const body = await readJsonBody(req);
         const targetAlg = String(body.algorithm || 'RSA-2048');
-        const bell = quantumAIService.runBellStateSelfTest(512);
-        const threat = quantumAIService.assessQuantumThreat(targetAlg);
-        const qml = quantumAIService.classifyThreatQML([0.75, 0.4, 0.85, 0.2]);
-        const noise = quantumAIService.simulateNoise(12, 4);
+        const bell = quantumService.runBellStateSelfTest(512);
+        const threat = quantumService.assessQuantumThreat(targetAlg);
+        const qml = quantumService.classifyThreatQML([0.75, 0.4, 0.85, 0.2]);
+        const noise = quantumService.simulateNoise(12, 4);
         return sendJson(res, 200, { bell, threat, qml, noise });
       }
 
@@ -395,12 +506,13 @@ export function createCleanImageServer(): http.Server {
         const body = await readJsonBody(req);
         const tierId = String(body.tierId || 'executive') as SubscriptionTier['id'];
         const billingCycle = body.billingCycle === 'annual' ? 'annual' : 'monthly';
+        const safeOrigin = resolveSafeOrigin(req);
         const session = await stripeService.createCheckoutSession({
           tierId,
           billingCycle,
           customerEmail: body.email ? String(body.email) : undefined,
-          successUrl: `http://${req.headers.host || '127.0.0.1:8787'}/?checkout=success`,
-          cancelUrl: `http://${req.headers.host || '127.0.0.1:8787'}/?checkout=cancelled`,
+          successUrl: `${safeOrigin}/?checkout=success`,
+          cancelUrl: `${safeOrigin}/?checkout=cancelled`,
         });
         return sendJson(res, 200, { session });
       }
@@ -415,18 +527,29 @@ export function createCleanImageServer(): http.Server {
       }
 
       // === STATIC CleanImageOS FILES ===
-      if (method === 'GET') {
-        return serveStaticFile(res, pathname, gateway.nonce);
+      if (method === 'GET' || method === 'HEAD') {
+        return serveStaticFile(res, pathname, gateway.nonce, method === 'HEAD');
       }
 
       sendJson(res, 404, { error: 'Endpoint not found.' });
     } catch (err) {
       const rawMsg = err instanceof Error ? err.message : 'Internal Server Error';
-      const isTooLarge = rawMsg === 'PAYLOAD_TOO_LARGE';
-      const safeMsg = isTooLarge ? 'Request payload exceeds 64 KB security limit.' : redactAllLeaks(rawMsg, true).replace(/\/[\w./-]+/g, '[PATH_REDACTED]');
-      sendJson(res, isTooLarge ? 413 : 500, { error: safeMsg });
+      if (rawMsg === 'PAYLOAD_TOO_LARGE') {
+        sendJson(res, 413, { error: 'Request payload exceeds 64 KB security limit.' });
+      } else if (rawMsg === 'INVALID_JSON') {
+        sendJson(res, 400, { error: 'Request body must be a valid JSON object.' });
+      } else {
+        const safeMsg = redactAllLeaks(rawMsg, true).replace(/\/[\w./-]+/g, '[PATH_REDACTED]');
+        sendJson(res, 500, { error: safeMsg });
+      }
     }
   });
+
+  // Slowloris & slow-read socket hardening
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
 }
 
 export function startCleanImageServer(

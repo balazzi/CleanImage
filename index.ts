@@ -1,6 +1,7 @@
 /**
- * CleanImage — Main Entry Point & Public SDK Exports
- * Zero-dependency AI-Quantum Reputation Management, Post-Quantum Cryptographic Fortress & CleanImageOS.
+ * CleanImage — Main Entry Point & Complete Public SDK Exports
+ * Zero-dependency AI-Quantum Reputation Management, Post-Quantum Cryptographic Fortress,
+ * SSUOE v4.0 Native Rust Engine & CleanImageOS.
  */
 import { pathToFileURL } from 'node:url';
 import { startCleanImageServer, createCleanImageServer } from './server.ts';
@@ -14,13 +15,27 @@ export { coreRegistry, VerifiedRegistry } from './core/registry.ts';
 export { pqcService, PQCService } from './pqc/pqc.service.ts';
 export { pqcRegistry } from './pqc/registry.ts';
 export { cryptoAIService, CryptoAIService } from './cryptographic/cryptoAI.service.ts';
+export { vaultAdapter, VaultAdapter } from './cryptographic/keyManagement/vault.adapter.ts';
+export { zkProofRegistry, ZKProofRegistry } from './cryptographic/zk/proofRegistry.ts';
+export { quantumService } from './services/quantum.service.ts';
 export { quantumAIService, QuantumAIService } from './quantum/quantumAI.service.ts';
+export { securityService } from './services/security.service.ts';
 export { securityAIService, CleanImageAuditAgent } from './security/securityAI.service.ts';
+export { modelingService } from './services/modeling.service.ts';
 export { quantumThreatModeler } from './modeling/quantumThreatModel.ts';
+export { encryptedInferenceService, EncryptedInferenceService } from './services/encryptedInference.service.ts';
+export { orchestrationService, OrchestrationService } from './services/orchestration.service.ts';
 export { autonomousSwarm20, AutonomousSwarm20 } from './orchestration/swarm20.ts';
 export { adaptiveSecurityEngine } from './orchestration/adaptiveEngine.ts';
 export { cryptoAgility } from './orchestration/cryptoAgility.ts';
+export { routeToSecureEnclave } from './orchestration/enclaveRouting.ts';
+export { optimizeSecurityPerformance } from './orchestration/performanceOptimizer.ts';
 export { siemTelemetry } from './orchestration/telemetry.ts';
+export { P2PSecureNode } from './protocols/p2pSecure.ts';
+export { getTls13PqcPolicy } from './protocols/tls_pqc.ts';
+export { SECURITY_PROMPTS } from './prompts/securityPrompts.ts';
+export { createWebAuthnChallenge } from './platform/pwa/webAuthn.ts';
+export { getServerSecurityPosture } from './platform/server/hsmTee.ts';
 export { providerFactory } from './providers/factory.ts';
 export { aiService } from './services/ai.service.ts';
 export { reputationService } from './services/reputation.service.ts';

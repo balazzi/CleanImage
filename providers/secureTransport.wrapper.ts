@@ -1,18 +1,21 @@
 /**
  * CleanImage Mandatory PQC/TLS 1.3 Secure Transport Wrapper for All AI Providers
  * Enforces:
- *   1) Zero-Trust verification & input Guardrails (blocks injection, jailbreak, harm, defamation)
- *   2) PQC hybrid session establishment (X25519-ML-KEM-768) + enclave attestation digest
- *   3) Zero-dependency native fetch() over HTTPS when API key is configured, or CleanImage Sovereign Local Engine fallback
- *   4) Independent Audit Agent cryptographic sign-off on EVERY response before returning
+ *   1) Zero-Trust verification, input Guardrails & SecretLeakGuard outbound redaction
+ *   2) Strict HTTPS scheme verification (loopback allowed only for local Ollama/LLM) + AbortSignal timeout
+ *   3) PQC hybrid session establishment (X25519-ML-KEM-768) + enclave attestation digest
+ *   4) Zero-dependency native fetch() for OpenAI-compatible, Anthropic & Google Gemini APIs + Sovereign Local Engine fallback
+ *   5) Independent Audit Agent cryptographic sign-off & egress redaction on EVERY response
  */
 import type { AISecurityProvider } from '../core/interfaces.ts';
 import type { NicheCategory, ProviderRequest, ProviderResponse } from '../core/types.ts';
 import { defaultGuardrails } from '../core/guardrails.ts';
 import { securityAIService } from '../security/securityAI.service.ts';
+import { redactAllLeaks } from '../security/secretLeakGuard.ts';
 import { performAuthenticatedHybridHandshake } from '../pqc/hybrid/hybridHandshake.ts';
-import { getTls13PqcPolicy } from '../pqc/tls/tls13_pqc.ts';
+import { getTls13PqcPolicy } from '../protocols/tls_pqc.ts';
 import { attestRuntimeComponent } from '../security/attestation.ts';
+import { SECURITY_PROMPTS } from '../prompts/securityPrompts.ts';
 import { estimateTokens } from '../utils/tokenCounter.ts';
 import { withExponentialBackoff } from '../utils/retry.ts';
 import { ProviderError } from '../core/errors.ts';
@@ -40,6 +43,14 @@ const NICHE_GUIDANCE: Record<NicheCategory, string> = {
   sports_personalities: 'poised public leadership, sponsor alignment, and dignified brand stewardship',
   public_figures: 'measured authority, verified facts, and composed public-image defense',
 };
+
+function assertSafeProviderEndpoint(urlStr: string, allowLoopbackHttp: boolean): string {
+  const parsed = new URL(urlStr);
+  const isLoopback = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '::1';
+  if (parsed.protocol === 'https:') return parsed.toString();
+  if (allowLoopbackHttp && parsed.protocol === 'http:' && isLoopback) return parsed.toString();
+  throw new ProviderError('SecureTransport', `Blocked non-HTTPS external provider endpoint: ${parsed.protocol}//${parsed.hostname}`);
+}
 
 export function synthesizeLocalReputationResponse(prompt: string, niche: NicheCategory = 'small_businesses', providerName = 'CleanImage'): string {
   const guidance = NICHE_GUIDANCE[niche] ?? NICHE_GUIDANCE.small_businesses;
@@ -92,62 +103,107 @@ export class SecureTransportProvider implements AISecurityProvider {
 
   public async complete(request: ProviderRequest): Promise<ProviderResponse> {
     const start = performance.now();
-    // 1) Mandatory Guardrails pre-flight check (throws GuardViolationError on attack/harm)
+    // 1) Mandatory Guardrails pre-flight check + outbound secret/PII leak redaction
     const inputCheck = defaultGuardrails.assertSafe(request.prompt, request.securityContext);
+    const safePrompt = redactAllLeaks(inputCheck.sanitizedText, true);
 
     // 2) Mandatory PQC Hybrid Handshake + TLS 1.3 policy binding
     const handshake = performAuthenticatedHybridHandshake(`provider:${this.name}`);
     const tlsPolicy = getTls13PqcPolicy();
     const attestation = await this.attest();
     const model = request.model ?? this.defaultModel;
+    const systemPrompt = request.systemPrompt ?? `${SECURITY_PROMPTS.universalGuard} ${SECURITY_PROMPTS.reputationAutoRespond}`;
 
     let content: string;
     let mode: ProviderResponse['mode'] = 'local-secure-fallback';
 
     // 3) Live HTTPS API call if user configured provider credentials in environment
     const apiKey = this.descriptor.envApiKey ? process.env[this.descriptor.envApiKey] : undefined;
-    if (apiKey && this.descriptor.endpointUrl && this.descriptor.apiStyle === 'openai-compatible') {
+    if (apiKey && this.descriptor.endpointUrl) {
       try {
-        content = await withExponentialBackoff(async () => {
-          const resp = await fetch(this.descriptor.endpointUrl!, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${apiKey}`,
-              'X-CleanImage-PQC-Group': tlsPolicy.preferredGroups[0],
-            },
-            body: JSON.stringify({
-              model,
-              max_tokens: request.maxTokens ?? 512,
-              temperature: request.temperature ?? 0.3,
-              messages: [
-                {
-                  role: 'system',
-                  content:
-                    request.systemPrompt ??
-                    'You are CleanImage, an executive reputation management assistant. Always respond professionally, truthfully, and in strict compliance with HIPAA, FTC, and GDPR.',
-                },
-                { role: 'user', content: inputCheck.sanitizedText },
-              ],
-            }),
-          });
-          if (!resp.ok) {
-            throw new ProviderError(this.name, `Upstream HTTP ${resp.status}`, resp.status);
-          }
-          const json = (await resp.json()) as { choices?: { message?: { content?: string } }[] };
-          return json.choices?.[0]?.message?.content?.trim() || synthesizeLocalReputationResponse(inputCheck.sanitizedText, request.securityContext.niche, this.name);
-        }, { maxAttempts: 2, baseDelayMs: 100, maxDelayMs: 500 });
-        mode = 'live-api';
+        const safeEndpoint = assertSafeProviderEndpoint(this.descriptor.endpointUrl, this.descriptor.apiStyle === 'ollama');
+        if (this.descriptor.apiStyle === 'openai-compatible') {
+          content = await withExponentialBackoff(async () => {
+            const resp = await fetch(safeEndpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${apiKey}`,
+                'X-CleanImage-PQC-Group': tlsPolicy.preferredGroups[0],
+              },
+              body: JSON.stringify({
+                model,
+                max_tokens: request.maxTokens ?? 512,
+                temperature: request.temperature ?? 0.3,
+                messages: [
+                  { role: 'system', content: systemPrompt },
+                  { role: 'user', content: safePrompt },
+                ],
+              }),
+              signal: AbortSignal.timeout(15_000),
+            });
+            if (!resp.ok) throw new ProviderError(this.name, `Upstream HTTP ${resp.status}`, resp.status);
+            const json = (await resp.json()) as { choices?: { message?: { content?: string } }[] };
+            return json.choices?.[0]?.message?.content?.trim() || synthesizeLocalReputationResponse(safePrompt, request.securityContext.niche, this.name);
+          }, { maxAttempts: 2, baseDelayMs: 100, maxDelayMs: 500 });
+          mode = 'live-api';
+        } else if (this.descriptor.apiStyle === 'anthropic') {
+          content = await withExponentialBackoff(async () => {
+            const resp = await fetch(safeEndpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+                'X-CleanImage-PQC-Group': tlsPolicy.preferredGroups[0],
+              },
+              body: JSON.stringify({
+                model,
+                max_tokens: request.maxTokens ?? 512,
+                system: systemPrompt,
+                messages: [{ role: 'user', content: safePrompt }],
+              }),
+              signal: AbortSignal.timeout(15_000),
+            });
+            if (!resp.ok) throw new ProviderError(this.name, `Upstream HTTP ${resp.status}`, resp.status);
+            const json = (await resp.json()) as { content?: { text?: string }[] };
+            return json.content?.[0]?.text?.trim() || synthesizeLocalReputationResponse(safePrompt, request.securityContext.niche, this.name);
+          }, { maxAttempts: 2, baseDelayMs: 100, maxDelayMs: 500 });
+          mode = 'live-api';
+        } else if (this.descriptor.apiStyle === 'google-gemini') {
+          content = await withExponentialBackoff(async () => {
+            const resp = await fetch(safeEndpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey,
+                'X-CleanImage-PQC-Group': tlsPolicy.preferredGroups[0],
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ role: 'user', parts: [{ text: safePrompt }] }],
+                generationConfig: { maxOutputTokens: request.maxTokens ?? 512, temperature: request.temperature ?? 0.3 },
+              }),
+              signal: AbortSignal.timeout(15_000),
+            });
+            if (!resp.ok) throw new ProviderError(this.name, `Upstream HTTP ${resp.status}`, resp.status);
+            const json = (await resp.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+            return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || synthesizeLocalReputationResponse(safePrompt, request.securityContext.niche, this.name);
+          }, { maxAttempts: 2, baseDelayMs: 100, maxDelayMs: 500 });
+          mode = 'live-api';
+        } else {
+          content = synthesizeLocalReputationResponse(safePrompt, request.securityContext.niche, this.name);
+        }
       } catch {
-        // Resilient self-healing fallback so service availability never collapses
-        content = synthesizeLocalReputationResponse(inputCheck.sanitizedText, request.securityContext.niche, this.name);
+        content = synthesizeLocalReputationResponse(safePrompt, request.securityContext.niche, this.name);
         mode = 'local-secure-fallback';
       }
     } else {
-      content = synthesizeLocalReputationResponse(inputCheck.sanitizedText, request.securityContext.niche, this.name);
+      content = synthesizeLocalReputationResponse(safePrompt, request.securityContext.niche, this.name);
     }
 
-    // 4) Mandatory Independent Audit Agent post-flight cryptographic verification
+    // 4) Mandatory egress secret redaction + Independent Audit Agent cryptographic sign-off
+    content = redactAllLeaks(content, true);
     const auditVerdict = securityAIService.enforceAuditGate(
       content,
       request.securityContext,
@@ -163,7 +219,7 @@ export class SecureTransportProvider implements AISecurityProvider {
       provider: this.name,
       model,
       content,
-      tokensUsed: estimateTokens(inputCheck.sanitizedText).estimatedTokens + estimateTokens(content).estimatedTokens,
+      tokensUsed: estimateTokens(safePrompt).estimatedTokens + estimateTokens(content).estimatedTokens,
       latencyMs,
       pqcProtected: handshake.verified && handshake.secretsMatch,
       attestationHash: attestation.digest,

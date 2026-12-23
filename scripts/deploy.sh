@@ -15,7 +15,7 @@ echo "----------------------------------------------------------------"
 echo "1/5 Running pre-release Audit Agent & secret scan..."
 bash "$ROOT_DIR/scripts/audit-hook.sh"
 
-echo "2/5 Running full 22-suite TDD, SSUOE, Secret-Leak, Penetration & Red-Team QA..."
+echo "2/5 Running full 23-suite TDD, SSUOE, Secret-Leak, Penetration & Red-Team QA..."
 (cd "$ROOT_DIR" && npm test)
 
 echo "3/5 Running NIST PQC & regulatory compliance verification..."
@@ -26,8 +26,12 @@ rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR/web-pwa" "$DIST_DIR/release-manifests"
 cp -R "$ROOT_DIR/public/"* "$DIST_DIR/web-pwa/"
 cp "$ROOT_DIR/platform/android/capacitor.config.json" "$DIST_DIR/release-manifests/"
+cp "$ROOT_DIR/platform/android/AndroidManifest.xml" "$DIST_DIR/release-manifests/"
+cp "$ROOT_DIR/platform/android/network_security_config.xml" "$DIST_DIR/release-manifests/"
 cp "$ROOT_DIR/platform/ios/PrivacyInfo.xcprivacy" "$DIST_DIR/release-manifests/"
+cp "$ROOT_DIR/platform/ios/Info.plist" "$DIST_DIR/release-manifests/"
 cp "$ROOT_DIR/platform/macos/electron-builder.json" "$DIST_DIR/release-manifests/"
+cp "$ROOT_DIR/platform/macos/entitlements.mac.plist" "$DIST_DIR/release-manifests/"
 node "$ROOT_DIR/scripts/build-ssuoe-artifacts.mjs"
 
 echo "5/5 Computing SHA3-256 + BLAKE3 release integrity manifest..."

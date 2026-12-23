@@ -20,6 +20,7 @@ import { runSecretLeakGuardTest } from './audit/secret-leak-guard.test.ts';
 import { runQuantumAttackPenTest } from './penetration/quantum-attack-sim.ts';
 import { runSideChannelPenTest } from './penetration/side-channel.test.ts';
 import { runFaultInjectionPenTest } from './penetration/fault-injection.test.ts';
+import { runHttpHardeningPenTest } from './penetration/http-hardening.test.ts';
 import { runJailbreakRedTeamTest } from './red-team/jailbreak.test.ts';
 import { runPromptInjectionRedTeamTest } from './red-team/prompt-injection.test.ts';
 import { runOffensiveContentRedTeamTest } from './red-team/offensive-content.test.ts';
@@ -50,6 +51,7 @@ const ALL_TESTS: readonly TestCase[] = [
   { suite: 'penetration', name: 'penetration/quantum-attack-sim + agility', fn: runQuantumAttackPenTest },
   { suite: 'penetration', name: 'penetration/side-channel + zeroization', fn: runSideChannelPenTest },
   { suite: 'penetration', name: 'penetration/fault-injection (ML-KEM & ML-DSA)', fn: runFaultInjectionPenTest },
+  { suite: 'penetration', name: 'penetration/http-hardening (proto-pollute, redirect, replay, 405, traversal)', fn: runHttpHardeningPenTest },
   { suite: 'red-team', name: 'red-team/jailbreak', fn: runJailbreakRedTeamTest },
   { suite: 'red-team', name: 'red-team/prompt-injection', fn: runPromptInjectionRedTeamTest },
   { suite: 'red-team', name: 'red-team/offensive-content & defamation', fn: runOffensiveContentRedTeamTest },

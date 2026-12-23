@@ -1,0 +1,19 @@
+{
+  "name": "CleanImage — AI-Quantum Reputation OS",
+  "short_name": "CleanImage",
+  "description": "Zero-Dependency AI-Quantum Reputation Management, Public Image Defense & Post-Quantum Cryptographic Fortress.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#040608",
+  "theme_color": "#040608",
+  "categories": ["business", "security", "productivity"],
+  "icons": [
+    {
+      "src": "/assets/reputation_shield_emblem.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+/**
+ * CleanImage Zero-Dependency Automated TDD & Security Agent Test Runner
+ * Runs all Unit, Integration, Audit Agent, Penetration, and Red-Team suites natively in Node 22.
+ */
+import { runCoreUnitTests } from './unit/core/core.test.ts';
+import { runProvidersUnitTests } from './unit/providers/providers.test.ts';
+import { runPQCUnitTests } from './unit/pqc/pqc.test.ts';
+import { runCryptographicUnitTests } from './unit/cryptographic/cryptographic.test.ts';
+import { runSecurityUnitTests } from './unit/security/security.test.ts';
+import { runProviderFactoryIntegrationTest } from './integration/provider-factory.test.ts';
+import { runGuardrailsFlowIntegrationTest } from './integration/guardrails-flow.test.ts';
+import { runPqcTlsHandshakeIntegrationTest } from './integration/pqc-tls-handshake.test.ts';
+import { runQuantumThreatSimIntegrationTest } from './integration/quantum-threat-sim.test.ts';
+import { runAuditAgentTest } from './audit/audit.agent.test.ts';
+import { runComplianceVerificationTest } from './audit/compliance.verification.test.ts';
+import { runCryptographicIntegrityTest } from './audit/cryptographic.integrity.test.ts';
+import { runQuantumAttackPenTest } from './penetration/quantum-attack-sim.ts';
+import { runSideChannelPenTest } from './penetration/side-channel.test.ts';
+import { runFaultInjectionPenTest } from './penetration/fault-injection.test.ts';
+import { runJailbreakRedTeamTest } from './red-team/jailbreak.test.ts';
+import { runPromptInjectionRedTeamTest } from './red-team/prompt-injection.test.ts';
+import { runOffensiveContentRedTeamTest } from './red-team/offensive-content.test.ts';
+import { runAdversarialMlRedTeamTest } from './red-team/adversarial-ml.test.ts';
+
+interface TestCase {
+  readonly suite: 'unit' | 'integration' | 'audit' | 'penetration' | 'red-team';
+  readonly name: string;
+  readonly fn: () => Promise<void>;
+}
+
+const ALL_TESTS: readonly TestCase[] = [
+  { suite: 'unit', name: 'unit/core', fn: runCoreUnitTests },
+  { suite: 'unit', name: 'unit/providers (17 PQC providers)', fn: runProvidersUnitTests },
+  { suite: 'unit', name: 'unit/pqc (FIPS 203/204/205 + Hybrids + Stateful)', fn: runPQCUnitTests },
+  { suite: 'unit', name: 'unit/cryptographic (BLAKE3, AEAD, Shamir, HE, ZK)', fn: runCryptographicUnitTests },
+  { suite: 'unit', name: 'unit/security (Zero-Trust, HIPAA/FTC, Stripe HMAC)', fn: runSecurityUnitTests },
+  { suite: 'integration', name: 'integration/provider-factory', fn: runProviderFactoryIntegrationTest },
+  { suite: 'integration', name: 'integration/guardrails-flow (20-Agent Swarm)', fn: runGuardrailsFlowIntegrationTest },
+  { suite: 'integration', name: 'integration/pqc-tls-handshake + protocols', fn: runPqcTlsHandshakeIntegrationTest },
+  { suite: 'integration', name: 'integration/quantum-threat-sim', fn: runQuantumThreatSimIntegrationTest },
+  { suite: 'audit', name: 'audit/independent-audit-agent (content + full codebase scan)', fn: runAuditAgentTest },
+  { suite: 'audit', name: 'audit/compliance + live HTTP security headers', fn: runComplianceVerificationTest },
+  { suite: 'audit', name: 'audit/cryptographic-integrity + SIEM ledger', fn: runCryptographicIntegrityTest },
+  { suite: 'penetration', name: 'penetration/quantum-attack-sim + agility', fn: runQuantumAttackPenTest },
+  { suite: 'penetration', name: 'penetration/side-channel + zeroization', fn: runSideChannelPenTest },
+  { suite: 'penetration', name: 'penetration/fault-injection (ML-KEM & ML-DSA)', fn: runFaultInjectionPenTest },
+  { suite: 'red-team', name: 'red-team/jailbreak', fn: runJailbreakRedTeamTest },
+  { suite: 'red-team', name: 'red-team/prompt-injection', fn: runPromptInjectionRedTeamTest },
+  { suite: 'red-team', name: 'red-team/offensive-content & defamation', fn: runOffensiveContentRedTeamTest },
+  { suite: 'red-team', name: 'red-team/adversarial-ml', fn: runAdversarialMlRedTeamTest },
+];
+
+async function main(): Promise<void> {
+  process.env.CLEANIMAGE_ENV = 'test';
+  const suiteArg = process.argv.find((a) => a.startsWith('--suite='))?.split('=')[1];
+  const selected = suiteArg ? ALL_TESTS.filter((t) => t.suite === suiteArg) : ALL_TESTS;
+
+  console.log(`\n🛡️  CleanImage Automated TDD & Security Agent Runner (${selected.length} suites)\n${'═'.repeat(72)}`);
+  let passed = 0;
+  let failed = 0;
+  const tStart = performance.now();
+
+  for (const tc of selected) {
+    const t0 = performance.now();
+    try {
+      await tc.fn();
+      const ms = (performance.now() - t0).toFixed(1);
+      console.log(`  ✅ PASS  [${tc.suite.padEnd(11)}] ${tc.name} (${ms} ms)`);
+      passed++;
+    } catch (err) {
+      const ms = (performance.now() - t0).toFixed(1);
+      console.error(`  ❌ FAIL  [${tc.suite.padEnd(11)}] ${tc.name} (${ms} ms)`);
+      console.error(`           ${err instanceof Error ? err.stack || err.message : String(err)}`);
+      failed++;
+    }
+  }
+
+  const totalMs = (performance.now() - tStart).toFixed(1);
+  console.log(`${'═'.repeat(72)}\nSummary: ${passed}/${selected.length} suites passed, ${failed} failed (${totalMs} ms)\n`);
+  if (failed > 0) process.exit(1);
+}
+
+main();

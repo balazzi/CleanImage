@@ -1,0 +1,31 @@
+{
+  "appId": "com.cleanimage.desktop",
+  "productName": "CleanImage",
+  "copyright": "Copyright © 2026 CleanImage",
+  "directories": {
+    "output": "dist/desktop"
+  },
+  "files": [
+    "public/**/*",
+    "platform/windows/electron-main.cjs",
+    "core/**/*",
+    "pqc/**/*",
+    "cryptographic/**/*",
+    "security/**/*",
+    "services/**/*",
+    "server.ts",
+    "index.ts"
+  ],
+  "mac": {
+    "category": "public.app-category.business",
+    "hardenedRuntime": true,
+    "gatekeeperAssess": false,
+    "target": ["dmg", "zip"]
+  },
+  "win": {
+    "target": ["nsis", "portable"]
+  },
+  "linux": {
+    "target": ["AppImage", "deb"]
+  }
+}

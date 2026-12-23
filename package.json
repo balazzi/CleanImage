@@ -1,0 +1,42 @@
+{
+  "name": "cleanimage",
+  "version": "1.0.0",
+  "description": "CleanImage — Zero-Dependency AI-Quantum Reputation Management, Post-Quantum Cryptographic Fortress, 20-Agent Autonomous Swarm & Holographic CleanImageOS Interface",
+  "type": "module",
+  "main": "index.ts",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types index.ts",
+    "dev": "node --experimental-strip-types --watch index.ts",
+    "test": "node --experimental-strip-types tests/test-runner.ts",
+    "test:unit": "node --experimental-strip-types tests/test-runner.ts --suite=unit",
+    "test:integration": "node --experimental-strip-types tests/test-runner.ts --suite=integration",
+    "test:audit": "node --experimental-strip-types tests/test-runner.ts --suite=audit",
+    "test:redteam": "node --experimental-strip-types tests/test-runner.ts --suite=red-team",
+    "test:pentest": "node --experimental-strip-types tests/test-runner.ts --suite=penetration",
+    "audit": "bash scripts/audit-hook.sh",
+    "compliance": "bash scripts/compliance-check.sh",
+    "pqc:migrate": "bash scripts/pqc-migrate.sh",
+    "deploy": "bash scripts/deploy.sh",
+    "build:all": "bash scripts/deploy.sh --build-only"
+  },
+  "keywords": [
+    "cleanimage",
+    "reputation-management",
+    "post-quantum-cryptography",
+    "ml-kem",
+    "ml-dsa",
+    "slh-dsa",
+    "zero-dependency",
+    "ai-security",
+    "guardrails",
+    "autonomous-swarm",
+    "pwa"
+  ],
+  "author": "CleanImage Engineering",
+  "license": "PROPRIETARY",
+  "dependencies": {},
+  "devDependencies": {}
+}

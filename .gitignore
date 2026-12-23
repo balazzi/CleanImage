@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+Thumbs.db
+android/app/build/
+ios/App/Pods/
+.cache/
+*.pem
+*.key
+*.p12
+*.keystore

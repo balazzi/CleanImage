@@ -46,7 +46,7 @@ jobs:
       - name: Run CleanImage Secret, GitHub Token & PII Leak Guard
         run: bash scripts/audit-hook.sh
 
-      - name: Run All 23 CleanImage + SSUOE TDD, Audit, Penetration & Red-Team Suites
+      - name: Run All 24 CleanImage + SSUOE TDD, Audit, Penetration & Red-Team Suites
         run: npm test
 
       - name: Verify NIST PQC & Regulatory Compliance

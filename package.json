@@ -32,7 +32,12 @@
     "ssuoe:alignment": "node scripts/verify-ffi-alignment-and-paths.mjs",
     "smoke:edge": "node scripts/smoke-test-edge-sink.mjs",
     "test:offline-sync": "node --experimental-strip-types scripts/test-offline-ring-buffer-sync.mjs",
-    "preflight": "bash scripts/ssuoe-preflight-check.sh --fix-crlf --skip-npm-install"
+    "preflight": "bash scripts/ssuoe-preflight-check.sh --fix-crlf --skip-npm-install",
+    "release:dry-run": "bash scripts/one-click-release.sh --dry-run",
+    "release:one-click": "bash scripts/one-click-release.sh --submit",
+    "release:cloudflare:dry-run": "bash scripts/release/deploy-cloudflare.sh --dry-run",
+    "release:supabase:dry-run": "bash scripts/release/deploy-supabase.sh --dry-run",
+    "release:stripe:dry-run": "node --experimental-strip-types scripts/release/configure-stripe-webhook.mjs --dry-run"
   },
   "keywords": [
     "cleanimage",

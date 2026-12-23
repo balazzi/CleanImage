@@ -54,13 +54,44 @@
     </section>
 
     <section class="legal-card" id="subscriptions-billing">
-      <h2>4. Subscriptions, Stripe Billing &amp; Cancellation</h2>
-      <p>CleanImage offers four transparent subscription tiers: <strong>Shield Starter ($99/mo)</strong>, <strong>Executive Authority ($299/mo)</strong>, <strong>Enterprise Fortress ($899/mo)</strong>, and <strong>VIP Sovereign Shield ($2,499/mo)</strong>, with 20% annual billing savings. Payments are processed securely through Stripe (or Apple App Store / Google Play In-App Billing on respective mobile storefronts). You may cancel renewal at any time prior to the next billing cycle; access continues through the paid term.</p>
+      <h2>4. Subscriptions, Stripe Billing, Auto-Renewal &amp; Cancellation (Apple 3.1.2 / Google Play)</h2>
+      <p>CleanImage offers four transparent subscription tiers: <strong>Shield Starter ($99/mo)</strong>, <strong>Executive Authority ($299/mo)</strong>, <strong>Enterprise Fortress ($899/mo)</strong>, and <strong>VIP Sovereign Shield ($2,499/mo)</strong>, with 20% annual billing savings.</p>
+      <ul>
+        <li><strong>Billing &amp; Auto-Renewal:</strong> Payments are processed securely through Stripe (or Apple App Store / Google Play In-App Billing on respective mobile storefronts). Subscriptions automatically renew unless canceled at least 24 hours before the end of the current period.</li>
+        <li><strong>Cancellation &amp; Refunds:</strong> Manage or cancel renewal at any time inside CleanImageOS Settings, Apple Subscriptions, or Google Play Subscriptions. Access continues through the paid billing period.</li>
+      </ul>
+    </section>
+
+    <section class="legal-card" id="reviewer-access">
+      <h2>5. App Store, Google Play &amp; Microsoft Store Reviewer Access</h2>
+      <p>To support fast, transparent store review (Apple App Review Guideline 2.1 &amp; Google Play App Access Policy), CleanImage ships with a <strong>1-Click Reviewer Sandbox Mode</strong> accessible directly from the Lock Screen (<em>"App Store Reviewer &amp; Guided Onboarding"</em>) and Companion Rail without requiring external API keys, live payment credentials, or account registration.</p>
+      <ul>
+        <li><strong>Reviewer Sandbox Identity:</strong> <code>reviewer-sandbox@cleanimage.app</code> (auto-provisioned via <code>POST /api/reviewer/session</code>; no password required).</li>
+        <li><strong>Full Feature Verification:</strong> All 10 CleanImageOS apps, native Rust FIPS 203/204 PQC proofs, 20-Agent Swarm, HIPAA/FTC guardrails, Stripe sandbox previews, and in-app account deletion run locally and deterministically.</li>
+      </ul>
+    </section>
+
+    <section class="legal-card" id="account-deletion">
+      <h2>6. In-App Account Deletion &amp; Data Portability (Apple 5.1.1(v), Google Play, GDPR &amp; CCPA)</h2>
+      <p>Account holders can exercise full data sovereignty directly inside <strong>CleanImageOS → Settings → Account, Privacy &amp; Deletion</strong> without contacting support:</p>
+      <ul>
+        <li><strong>Export My Data:</strong> Generates a cryptographically hashed JSON export (<code>POST /api/account/export</code>) with automatic PII/secret redaction.</li>
+        <li><strong>Permanently Delete Account:</strong> Typing <code>DELETE</code> and confirming triggers immediate permanent session and stored profile purge (<code>POST /api/account/delete</code>) and returns a SHA3-256 deletion receipt logged in the immutable SIEM ledger.</li>
+      </ul>
+    </section>
+
+    <section class="legal-card" id="support-contact">
+      <h2>7. Support, Security Vulnerability Disclosure &amp; Contact</h2>
+      <ul>
+        <li><strong>App Store Support &amp; User Assistance:</strong> <code>support@cleanimage.app</code> · Response SLA: 24 hours.</li>
+        <li><strong>Security &amp; Cryptographic Disclosures:</strong> <code>security@cleanimage.app</code> (PGP / ML-DSA-87 attestation receipts available on request).</li>
+        <li><strong>Data Protection Officer (GDPR / CCPA / HIPAA):</strong> <code>privacy@cleanimage.app</code></li>
+      </ul>
     </section>
   </main>
 
   <footer class="legal-footer">
-    <p>© 2026 CleanImage · Zero-Dependency AI-Quantum Reputation OS · Built for Android, iOS, Windows, macOS, Web &amp; PWA</p>
+    <p>© 2026 CleanImage · Zero-Dependency AI-Quantum Reputation OS + SSUOE v4.0 · Android, iOS, Windows, macOS, Web &amp; PWA</p>
   </footer>
 </body>
 </html>

@@ -25,6 +25,7 @@ import { siemTelemetry } from './orchestration/telemetry.ts';
 import { stripeService } from './services/stripe.service.ts';
 import { supabaseService } from './services/supabase.service.ts';
 import { ssuoeBridgeService } from './services/ssuoeBridge.service.ts';
+import { reviewerOnboardingService } from './services/reviewerOnboarding.service.ts';
 import { aiService } from './services/ai.service.ts';
 import { blake3Hex } from './cryptographic/hashing/blake3.ts';
 import { sha3Hex } from './cryptographic/hashing/sha3.ts';
@@ -268,6 +269,38 @@ export function createCleanImageServer(): http.Server {
         const safeOrigin = resolveSafeOrigin(req);
         const rpId = new URL(safeOrigin).hostname;
         return sendJson(res, 200, createWebAuthnChallenge(rpId));
+      }
+
+      // === APP STORE REVIEWER ONBOARDING, ACCOUNT PRIVACY (APPLE 5.1.1(v)) & RELEASE READINESS ===
+      if (method === 'POST' && pathname === '/api/reviewer/session') {
+        const body = await readJsonBody(req);
+        const role = body.role === 'executive_onboarding' ? 'executive_onboarding' : 'app_store_reviewer';
+        const niche = (body.niche ? String(body.niche) : 'medical_practices') as NicheCategory;
+        const displayName = body.displayName ? sanitizeUserInput(String(body.displayName), 80) : undefined;
+        const session = reviewerOnboardingService.createSession({ role, niche, displayName });
+        return sendJson(res, 201, { session });
+      }
+
+      if (method === 'GET' && pathname === '/api/reviewer/checklist') {
+        return sendJson(res, 200, reviewerOnboardingService.getReviewerChecklist());
+      }
+
+      if (method === 'POST' && pathname === '/api/account/export') {
+        const body = await readJsonBody(req);
+        const sessionId = body.sessionId ? sanitizeUserInput(String(body.sessionId), 64) : undefined;
+        return sendJson(res, 200, reviewerOnboardingService.exportAccountData(sessionId));
+      }
+
+      if (method === 'POST' && pathname === '/api/account/delete') {
+        const body = await readJsonBody(req);
+        const sessionId = body.sessionId ? sanitizeUserInput(String(body.sessionId), 64) : undefined;
+        const confirmationPhrase = String(body.confirmationPhrase || '');
+        const outcome = reviewerOnboardingService.deleteAccount(sessionId, confirmationPhrase);
+        return sendJson(res, outcome.deleted ? 200 : 400, outcome);
+      }
+
+      if (method === 'GET' && pathname === '/api/release/readiness') {
+        return sendJson(res, 200, reviewerOnboardingService.getReleaseReadiness());
       }
 
       // === QUANTUM THREAT MODELING, LATTICE CORE-SVP, GROVER, NATIVE VAR & ENCRYPTED INFERENCE ===

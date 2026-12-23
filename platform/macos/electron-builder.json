@@ -1,5 +1,5 @@
 {
-  "appId": "com.cleanimage.desktop",
+  "appId": "com.cleanimage.os",
   "productName": "CleanImage",
   "copyright": "Copyright © 2026 CleanImage",
   "directories": {
@@ -8,17 +8,29 @@
   "files": [
     "public/**/*",
     "platform/windows/electron-main.cjs",
+    "platform/windows/electron-preload.cjs",
     "core/**/*",
+    "providers/**/*",
     "pqc/**/*",
     "cryptographic/**/*",
+    "quantum/**/*",
     "security/**/*",
+    "modeling/**/*",
+    "protocols/**/*",
+    "orchestration/**/*",
+    "prompts/**/*",
     "services/**/*",
+    "utils/**/*",
+    "platform/**/*",
+    "compliance/artifacts/ARTIFACT_INDEX.json",
     "server.ts",
     "index.ts"
   ],
   "mac": {
     "category": "public.app-category.business",
     "hardenedRuntime": true,
+    "entitlements": "platform/macos/entitlements.mac.plist",
+    "entitlementsInherit": "platform/macos/entitlements.mac.plist",
     "gatekeeperAssess": false,
     "target": ["dmg", "zip"]
   },

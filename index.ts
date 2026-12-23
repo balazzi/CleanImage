@@ -44,6 +44,7 @@ export { encryptedMemoryService } from './services/memory.service.ts';
 export { stripeService } from './services/stripe.service.ts';
 export { supabaseService } from './services/supabase.service.ts';
 export { ssuoeBridgeService } from './services/ssuoeBridge.service.ts';
+export { reviewerOnboardingService } from './services/reviewerOnboarding.service.ts';
 export { createCleanImageServer, startCleanImageServer };
 
 // Auto-launch server when executed directly via `node --experimental-strip-types index.ts`

@@ -14,6 +14,9 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <a href="#phone-chassis" class="skip-link visually-hidden">Skip to CleanImageOS</a>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
   <div class="workspace-stage">
     <!-- Desktop Companion Executive Showcase (collapses seamlessly on mobile PWA) -->
     <aside class="companion-panel" aria-label="CleanImage Architecture and Controls">
@@ -43,8 +46,22 @@
           <strong class="metric-value metric-mono" id="side-pqc-suite">X25519+ML-KEM-768</strong>
         </div>
         <div class="metric-tile">
-          <span class="metric-label">SIEM Hash Chain</span>
-          <strong class="metric-value metric-ok" id="side-siem-status">Verified</strong>
+          <span class="metric-label">Release Targets</span>
+          <strong class="metric-value metric-ok" id="side-release-status">11 / 11 Ready</strong>
+        </div>
+      </section>
+
+      <section class="reviewer-banner" aria-label="App Store Reviewer and User Onboarding">
+        <div class="reviewer-banner-head">
+          <span class="reviewer-badge">STORE REVIEW &amp; ONBOARDING</span>
+          <span class="reviewer-sub" id="side-reviewer-state">Zero-Paywall Sandbox Ready</span>
+        </div>
+        <p class="reviewer-copy">
+          Apple App Store, Google Play &amp; Microsoft Store reviewers can launch full sandbox access in one click—no credentials, paywall, or external API keys required.
+        </p>
+        <div class="shortcut-row">
+          <button type="button" class="btn-primary" id="btn-open-onboarding">✨ Launch Onboarding &amp; Reviewer Access</button>
+          <button type="button" class="btn-secondary" id="btn-instant-reviewer">⚡ 1-Click Reviewer Sandbox</button>
         </div>
       </section>
 
@@ -59,31 +76,30 @@
           <button type="button" class="btn-ghost" data-launch-app="fortress">Quantum Fortress</button>
           <button type="button" class="btn-ghost" data-launch-app="messages">Auto-Responder</button>
           <button type="button" class="btn-ghost" data-launch-app="swarm">20-Agent Swarm</button>
-          <button type="button" class="btn-ghost" data-launch-app="plans">Stripe Tiers</button>
+          <button type="button" class="btn-ghost" data-launch-app="settings">Release &amp; Privacy</button>
         </div>
       </section>
 
       <section class="platform-strip" aria-label="Multi-Platform Distribution Targets">
-        <h2>Distribution Targets</h2>
+        <h2>One-Click Build · Deploy · Release · Submit</h2>
         <ul class="platform-list">
-          <li><strong>Android</strong> · Keystore / Capacitor</li>
-          <li><strong>iOS</strong> · Secure Enclave / PrivacyInfo</li>
-          <li><strong>Windows</strong> · TPM 2.0 / Electron</li>
-          <li><strong>macOS</strong> · FileVault / Hardened DMG</li>
-          <li><strong>PWA &amp; HTML</strong> · WebAuthn / Offline SW</li>
-          <li><strong>Backend</strong> · Zero-Dep Node 22 / Supabase / Stripe</li>
+          <li><strong>Windows &amp; macOS</strong> · Electron + Tauri v2</li>
+          <li><strong>iOS &amp; Android</strong> · Capacitor + XCFramework / JNI</li>
+          <li><strong>PWA &amp; Cloudflare</strong> · Dual-Build + Worker Sink</li>
+          <li><strong>Stripe &amp; Supabase</strong> · Webhooks + RLS + CI/CD</li>
         </ul>
       </section>
 
       <footer class="companion-footer">
-        <a href="/legal.html" class="legal-link">App Store Privacy Policy, Terms &amp; Disclaimers →</a>
-        <a href="/metrics" class="legal-link" target="_blank" rel="noopener">Prometheus SIEM Metrics ↗</a>
+        <a href="/legal.html" class="legal-link">Privacy Policy, Terms &amp; Account Deletion →</a>
+        <a href="/legal.html#reviewer-access" class="legal-link">Store Reviewer Disclosure →</a>
+        <a href="/metrics" class="legal-link" target="_blank" rel="noopener">Prometheus SIEM ↗</a>
       </footer>
     </aside>
 
     <!-- Centerpiece Smartphone Hardware Frame hosting CleanImageOS -->
     <main class="device-column" aria-label="CleanImageOS Smartphone Interface">
-      <div class="phone-chassis" id="phone-chassis">
+      <div class="phone-chassis" id="phone-chassis" tabindex="-1">
         <div class="phone-bezel-sheen" aria-hidden="true"></div>
         <div class="phone-screen" id="phone-screen" style="--screen-brightness: 1;">
           <!-- Persistent 8K Holographic Wallpaper Layer -->
@@ -125,7 +141,7 @@
                 <span>PQC FORTRESS LOCKED</span>
               </div>
               <time class="lock-clock" id="lock-clock">19:50</time>
-              <p class="lock-date" id="lock-date">Tuesday, December 22</p>
+              <p class="lock-date" id="lock-date">Wednesday, December 23</p>
             </div>
 
             <div class="lock-alerts" aria-label="Lock Screen Alerts">
@@ -143,6 +159,12 @@
                 </div>
                 <p>HIPAA-compliant response ready for Harborview Cardiology (0 PHI exposed).</p>
               </article>
+            </div>
+
+            <div class="lock-reviewer-row">
+              <button type="button" class="lock-reviewer-pill" id="btn-lock-reviewer">
+                ✨ App Store Reviewer &amp; Guided Onboarding
+              </button>
             </div>
 
             <div class="swipe-unlock-zone" id="swipe-unlock-zone">
@@ -267,7 +289,7 @@
           <section class="app-viewport is-hidden" id="app-viewport" aria-label="Active Application Window" inert>
             <div class="app-topbar">
               <button type="button" class="app-back-btn" id="btn-app-close" aria-label="Return to Home Screen">← Home</button>
-              <h2 class="app-window-title" id="app-window-title">Application</h2>
+              <h2 class="app-window-title" id="app-window-title" tabindex="-1">Application</h2>
               <span class="app-window-badge" id="app-window-badge">PQC</span>
             </div>
             <div class="app-scroll-body" id="app-scroll-body"></div>
@@ -276,7 +298,7 @@
           <!-- ==================== NOTIFICATION CENTER SHEET ==================== -->
           <section class="os-sheet is-hidden" id="notification-center" aria-label="Notification Center" inert>
             <div class="sheet-header">
-              <h2>Notification Center</h2>
+              <h2 id="notif-heading" tabindex="-1">Notification Center</h2>
               <div class="sheet-header-actions">
                 <button type="button" class="chip-btn" id="btn-clear-notifs">Clear All</button>
                 <button type="button" class="chip-btn" id="btn-close-notif" aria-label="Close Notification Center">✕</button>
@@ -288,7 +310,7 @@
           <!-- ==================== CONTROL CENTER SHEET ==================== -->
           <section class="os-sheet is-hidden" id="control-center" aria-label="Control Center" inert>
             <div class="sheet-header">
-              <h2>Control Center</h2>
+              <h2 id="control-heading" tabindex="-1">Control Center</h2>
               <button type="button" class="chip-btn" id="btn-close-control" aria-label="Close Control Center">✕</button>
             </div>
             <div class="sheet-body">
@@ -345,10 +367,19 @@
   <!-- Native Modal Dialog for Checkout & Forensic Receipts -->
   <dialog id="receipt-dialog" class="os-dialog" closedby="any" aria-labelledby="receipt-dialog-title">
     <div class="dialog-head">
-      <h2 id="receipt-dialog-title">Cryptographic Receipt</h2>
-      <button type="button" class="chip-btn" id="btn-close-dialog" aria-label="Close dialog">✕</button>
+      <h1 id="receipt-dialog-title" class="dialog-title">Cryptographic Receipt</h1>
+      <button type="button" class="chip-btn" id="btn-close-dialog" aria-label="Close receipt dialog">✕</button>
     </div>
     <div class="dialog-body" id="receipt-dialog-body"></div>
+  </dialog>
+
+  <!-- Native Modal Dialog for App Store Reviewer & Guided User Onboarding -->
+  <dialog id="onboarding-dialog" class="os-dialog os-dialog-wide" closedby="any" aria-labelledby="onboarding-dialog-title">
+    <div class="dialog-head">
+      <h1 id="onboarding-dialog-title" class="dialog-title">CleanImageOS · Reviewer Access &amp; Onboarding</h1>
+      <button type="button" class="chip-btn" id="btn-close-onboarding" aria-label="Close onboarding dialog">✕</button>
+    </div>
+    <div class="dialog-body" id="onboarding-dialog-body"></div>
   </dialog>
 
   <script nonce="{{CSP_NONCE}}" defer src="/app.js"></script>

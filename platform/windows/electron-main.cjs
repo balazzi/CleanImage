@@ -10,7 +10,7 @@ const path = require('node:path');
 function createCleanImageDesktopConfig() {
   return {
     productName: 'CleanImage',
-    appId: 'com.cleanimage.desktop',
+    appId: 'com.cleanimage.os',
     width: 1280,
     height: 860,
     minWidth: 420,

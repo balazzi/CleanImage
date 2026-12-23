@@ -1,0 +1,18 @@
+# Standalone Tauri v2 Host Cargo Manifest (kept outside root zero-dep Cargo workspace)
+# Build on Windows/macOS/Linux with: cargo tauri build (from platform/tauri)
+[workspace]
+
+[package]
+name = "cleanimage-tauri-host"
+version = "1.0.0"
+edition = "2021"
+description = "CleanImageOS hardened Tauri v2 desktop shell linked to SSUOE v4.0 #![no_std] PQC SDK"
+license = "PROPRIETARY"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+ssuoe-ffi-sdk = { path = "../../crates/ssuoe-ffi-sdk", features = ["serde"] }

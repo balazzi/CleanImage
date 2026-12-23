@@ -19,14 +19,14 @@
 - **NIST Post-Quantum Cryptography (`pqc/`)**: Pure-TS Module-LWE **ML-KEM-512/768/1024** (FIPS 203), **FrodoKEM**, **HQC**, **Classic McEliece**, **ML-DSA-44/65/87** (FIPS 204), **Falcon**, stateless hash-based **SLH-DSA / SPHINCS+** (FIPS 205), stateful **XMSS** (RFC 8391) & **LMS** (RFC 8554), and **X25519-ML-KEM-768** / **RSA3072-ML-KEM-768** hybrids.
 - **Advanced Cryptography & Quantum Engine (`cryptographic/`, `quantum/`, `modeling/`)**: AES-256-GCM, ChaCha20-Poly1305, HKDF, SHA-3/SHAKE, BLAKE3, GF(256) Shamir, CKKS/TFHE Homomorphic Encryption, Fiat-Shamir ZK proofs, exact $2^n$ statevector quantum simulator, VQC QML, QAOA optimizer, Chen-Nguyen BKZ Core-SVP lattice modeling, Grover MAXDEPTH analysis, native Rust Monte Carlo VaR/CVaR risk scoring, and QRNG.
 - **20-Agent Autonomous Reputation & Defense Swarm (`orchestration/swarm20.ts`, `services/reputation.service.ts`)**: 4 squads covering monitoring, defense, restoration campaigns, TDD QA, self-repair, cryptographically signed Independent Audit Agent checks, and live SSUOE ML-DSA-87 telemetry attestation.
-- **Hyper-Photorealistic CleanImageOS Interface (`public/`)**: Lock Screen, Home Screen with `CleanImageOS` status bar & Quantum Hologram widget, 10 interactive apps, Dock, Notification & Control Centers, Web Audio Music Player, Stripe Plans, and App Store Policies (`/legal.html`).
+- **Hyper-Photorealistic CleanImageOS Interface & Store Reviewer Onboarding (`public/`, `docs/APP_STORE_REVIEWER_GUIDE.md`)**: Lock Screen, Home Screen with `CleanImageOS` status bar & Quantum Hologram widget, 10 interactive apps, Dock, Notification & Control Centers, Web Audio Music Player, Stripe Plans with Apple 3.1.2 disclosures, 1-Click Zero-Paywall App Store Reviewer Sandbox (`/?reviewer=1`), Apple 5.1.1(v) In-App Account Deletion & GDPR Export, and App Store Policies (`/legal.html`).
 
-- **Multi-Platform Ready (`platform/`, `supabase/`, `services/stripe.service.ts`)**: Android (`AndroidManifest.xml`, `network_security_config.xml`, Capacitor Keystore + JNI `.so`), iOS (`Info.plist`, `PrivacyInfo.xcprivacy`, Secure Enclave + XCFramework), Windows & macOS (Hardened Electron `electron-main.cjs`/`electron-preload.cjs` + `entitlements.mac.plist`), installable PWA (`WebAuthn` + `manifest.webmanifest` + `sw.js`), Stripe multi-`v1` replay-protected webhooks, and Supabase table-validated RLS adapter.
+- **One-Click Build · Deploy · Release · Submit — All 11 Targets (`scripts/one-click-release.sh`, `.github/workflows/one-click-build-deploy-release-submit.yml`)**: Windows & macOS (Electron + Tauri v2 `platform/tauri/`), iOS (`Info.plist`, `PrivacyInfo.xcprivacy`, Secure Enclave + XCFramework), Android (`AndroidManifest.xml`, `network_security_config.xml`, Capacitor 6 `platform/capacitor/`, Keystore + JNI `.so`), installable PWA (`WebAuthn` + `manifest.webmanifest` + `sw.js`), Cloudflare Pages Dual-Build & Telemetry Worker (`scripts/release/deploy-cloudflare.sh`), Stripe multi-`v1` replay-protected Webhook Provisioning (`scripts/release/configure-stripe-webhook.mjs`), Supabase RLS Migrations (`scripts/release/deploy-supabase.sh`), and signed GitHub Releases sealed with FIPS 204 ML-DSA-87.
 
 ## Quick Start (Requires Node.js >= 22.12 — Zero `npm install` Needed!)
 
 ```bash
-# Run all 23 TDD, SSUOE Native Rust Bridge, Secret-Leak Audit, HTTP Hardening, Penetration & Red-Team suites
+# Run all 24 TDD, SSUOE Native Rust Bridge, Reviewer/11-Target Release, Secret-Leak Audit, HTTP Hardening, Penetration & Red-Team suites
 npm test
 
 # Run Secret Leak Guard & Independent Audit Agent pre-commit scan
@@ -44,12 +44,12 @@ npm run ssuoe:alignment
 npm run test:offline-sync
 npm run preflight
 
-# Launch CleanImageOS server locally (http://127.0.0.1:8787)
+# Launch CleanImageOS server locally (http://127.0.0.1:8787 or /?reviewer=1)
 npm start
 
-# Run compliance check or one-click verified release build
-npm run compliance
-npm run build:all
+# Run 11-Target One-Click Build · Deploy · Release · Submit (offline dry-run or live submit)
+npm run release:dry-run
+npm run release:one-click
 ```
 
 ## Configuration

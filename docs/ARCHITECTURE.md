@@ -28,20 +28,21 @@ Zero-Dependency HTTP API & PQC Gateway (server.ts · protocols/apiGatewayPQC.ts)
         ▼
 SSUOE v4.0 Native Rust #![no_std] Core & CleanImage Bridge (services/ssuoeBridge.service.ts)
   ├─ crates/ssuoe-core/              #![no_std], #![forbid(unsafe_code)] ML-DSA-87, ML-KEM-1024, Shamir GF(256), SHA-256, SHA-3/SHAKE, Ring Buffer
-  ├─ crates/ssuoe-ffi-sdk/           8-byte aligned C-ABI + Android JNI vtable mobile FFI (include/ssuoe_ffi_sdk.h)
-  ├─ crates/pqc-compliance-cli/      Offline ML-DSA-87 keygen, Shamir reconstruct, Monte Carlo VaR/CVaR export & verify
-  ├─ compliance/artifacts/           20 SHA-256-indexed safety, software, assurance & hardware compliance artifacts + CycloneDX 1.5 SBOM
+  ├─ crates/ssuoe-ffi-sdk/           Compiled libssuoe_ffi_sdk.so/.a (8-byte C-ABI + Android JNI vtable) + C11 harness (examples/c_abi_smoke.c)
+  ├─ crates/pqc-compliance-cli/      Offline ML-DSA-87 keygen/reconstruct/export/verify + ML-KEM-1024 + RingBuf + Monte Carlo VaR/CVaR + Attest
+  ├─ scripts/build-ssuoe-artifacts.mjs  Zero-dep Node 22 compiler -> @ssuoe/client-sdk/dist, CycloneDX 1.5 SBOM, dist-public/, dist-owner/, dist/native/
+  ├─ compliance/artifacts/           20 SHA-256-indexed safety, software, assurance & hardware compliance artifacts (LF-enforced via .gitattributes)
   └─ packages/ · edge/ · apps/ · templates/   Universal telemetry client SDK, Cloudflare Worker sink, Dual-Build Console, Tauri & Capacitor plugins
         │
         ▼
 TypeScript Cryptographic & Quantum Foundation (Zero External Dependencies)
   ├─ pqc/           ML-KEM (512/768/1024), FrodoKEM, HQC, McEliece, ML-DSA, Falcon, SLH-DSA, XMSS, LMS, X25519+ML-KEM
   ├─ cryptographic/ AES-256-GCM, ChaCha20-Poly1305, HKDF, SHA-3, BLAKE3, Shamir GF(256), CKKS/TFHE HE, Fiat-Shamir ZK
-  ├─ quantum/       2^n Statevector Circuit Simulator, VQC QML, QAOA Optimizer, Noise Sim, Shor/Grover Estimator, QRNG
+  ├─ quantum/       2^n Statevector Circuit Simulator, VQC QML, QAOA Optimizer, Noise Sim, Shor/Grover/BKZ-CoreSVP Estimator, QRNG
   └─ providers/     17 PQC-wrapped vendor-neutral AI provider adapters + Sovereign Local Engine
 ```
 
 ## Implementation Transparency
-- **Native Rust `#![no_std]` Cryptography (`crates/ssuoe-core`, `crates/pqc-compliance-cli`)**: Compiles with zero external crate dependencies (`#![forbid(unsafe_code)]` in core and CLI; unsafe C-ABI/JNI marshaling strictly isolated behind `--features mobile-ffi` in `crates/ssuoe-ffi-sdk/src/mobile_ffi.rs`) and executes live end-to-end FIPS 204 ML-DSA-87 + Shamir quorum ceremonies via `/api/ssuoe/attest`.
+- **Native Rust `#![no_std]` Cryptography (`crates/ssuoe-core`, `crates/ssuoe-ffi-sdk`, `crates/pqc-compliance-cli`)**: `ssuoe-core` and `pqc-compliance-cli` compile with zero external crate dependencies (`#![forbid(unsafe_code)]`); C-ABI/JNI FFI exports (`libssuoe_ffi_sdk.so`/`.a`) are strictly feature-gated (`--features mobile-ffi`) and binary-tested via `c_abi_smoke.c`. CleanImage wires live endpoints `/api/ssuoe/{status,attest,kem,var,ring-buffer,c-abi,compliance,telemetry}` and RiskScoringAI financial VaR directly into the native Rust engine.
 - **Native Software Cryptography (TypeScript)**: AES-256-GCM, ChaCha20-Poly1305, HKDF, SHA-3/SHAKE, X25519, Ed25519, RSA-3072 (Node.js OpenSSL 3.5), pure-TypeScript BLAKE3, GF(256) Shamir Secret Sharing, Module-LWE ML-KEM, stateless/stateful WOTS+ Merkle SLH-DSA/XMSS/LMS, and 256-bit Fiat-Shamir ZK proofs run natively with zero npm dependencies.
 - **Hardware & Cloud Adapters**: PKCS#11 HSM (`pqc/hsm/pkcs11.adapter.ts`), TEE Enclaves (`pqc/hsm/enclave.adapter.ts`), IBM Qiskit (`quantum/adapters/qiskit.adapter.ts`), Google Cirq (`quantum/adapters/cirq.adapter.ts`), HashiCorp Vault (`cryptographic/keyManagement/vault.adapter.ts`), Stripe, and Supabase operate against real external endpoints when configured via `.env`, and fall back transparently to clearly labeled local/emulated modes when offline.

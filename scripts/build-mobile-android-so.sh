@@ -71,7 +71,7 @@ done
 
 echo "[ANDROID-SO][INFO] Building libssuoe_ffi_sdk.so (--features mobile-ffi, API ${ANDROID_PLATFORM})..."
 cargo ndk "${NDK_ARGS[@]}" \
-  -p "${ANDROID_PLATFORM}" \
+  --platform "${ANDROID_PLATFORM}" \
   -o "${OUT_JNI_DIR}" \
   build --release -p ssuoe-ffi-sdk --features mobile-ffi
 

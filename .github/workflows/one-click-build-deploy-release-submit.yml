@@ -45,10 +45,10 @@ concurrency:
 
 jobs:
   # ============================================================================
-  # 1. Security Guardrails, 24-Suite TDD QA, PQC Compliance & Web/PWA Dual-Build
+  # 1. Security Guardrails, 29-Suite TDD QA, PQC Compliance & Web/PWA Dual-Build
   # ============================================================================
   security-pqc-and-pwa:
-    name: "1. Security, 24-Suite QA, PQC & Web/PWA Dual-Build"
+    name: "1. Security, 29-Suite QA, PQC & Web/PWA Dual-Build"
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
@@ -127,9 +127,11 @@ jobs:
           mkdir -p release-windows/tauri release-windows/electron
           cp target/release/pqc_compliance_cli.exe release-windows/
           cp target/release/ssuoe_ffi_sdk.dll release-windows/
+          if [[ -f target/release/oshe_cli.exe ]]; then cp target/release/oshe_cli.exe release-windows/; fi
+          if [[ -f target/release/oshe_bench.exe ]]; then cp target/release/oshe_bench.exe release-windows/; fi
           cp platform/windows/electron-main.cjs platform/windows/electron-preload.cjs release-windows/electron/
           cp platform/tauri/tauri.conf.json platform/tauri/Cargo.toml platform/tauri/src/main.rs release-windows/tauri/
-          sha256sum release-windows/pqc_compliance_cli.exe release-windows/ssuoe_ffi_sdk.dll > release-windows/SHA256SUMS.txt
+          sha256sum release-windows/*.exe release-windows/*.dll > release-windows/SHA256SUMS.txt
 
       - name: Upload Windows Desktop Artifacts
         uses: actions/upload-artifact@v4
@@ -143,7 +145,7 @@ jobs:
   # ============================================================================
   build-macos-and-ios:
     name: "3. macOS Desktop & iOS XCFramework (Secure Enclave + TestFlight)"
-    runs-on: macos-15
+    runs-on: macos-15-intel
     needs: security-pqc-and-pwa
     steps:
       - name: Checkout repository
@@ -167,12 +169,15 @@ jobs:
           bash scripts/build-mobile-ios-xcframework.sh
           mkdir -p release-apple/macos release-apple/ios
           cp target/release/pqc_compliance_cli release-apple/macos/
+          if [[ -f target/release/oshe_cli ]]; then cp target/release/oshe_cli release-apple/macos/; fi
+          if [[ -f target/release/oshe_bench ]]; then cp target/release/oshe_bench release-apple/macos/; fi
           cp platform/macos/electron-builder.json platform/macos/entitlements.mac.plist release-apple/macos/
           cp platform/tauri/tauri.conf.json release-apple/macos/
-          cp -R target/mobile-ios/SsuoeFfiSdk.xcframework release-apple/ios/
+          cp -R dist/mobile/ios/SsuoeFfiSdk.xcframework release-apple/ios/
+          cp dist/mobile/ios/SsuoeFfiSdk.xcframework.zip* release-apple/ios/
           cp platform/ios/Info.plist platform/ios/PrivacyInfo.xcprivacy release-apple/ios/
           cp templates/mobile-capacitor/ios/SsuoeKeychainPlugin.swift release-apple/ios/
-          shasum -a 256 release-apple/macos/pqc_compliance_cli > release-apple/SHA256SUMS.txt
+          shasum -a 256 release-apple/macos/pqc_compliance_cli release-apple/ios/SsuoeFfiSdk.xcframework.zip > release-apple/SHA256SUMS.txt
 
       - name: Optional App Store Connect / TestFlight Submission Hook
         if: ${{ inputs.submit_live == true }}
@@ -219,9 +224,9 @@ jobs:
         shell: bash
         run: |
           chmod +x scripts/build-mobile-android-so.sh
-          bash scripts/build-mobile-android-so.sh
+          bash scripts/build-mobile-android-so.sh --all-abis
           mkdir -p release-android/manifests
-          cp -R target/mobile-android/jniLibs release-android/
+          cp -R dist/mobile/android/jniLibs release-android/
           cp platform/android/AndroidManifest.xml platform/android/network_security_config.xml platform/android/capacitor.config.json release-android/manifests/
           cp platform/capacitor/capacitor.config.ts release-android/manifests/
           cp templates/mobile-capacitor/android/SsuoeKeystorePlugin.kt release-android/manifests/

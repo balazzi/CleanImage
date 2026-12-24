@@ -49,8 +49,9 @@ for req_sym in \
   fi
 done
 
+echo "[IOS-XCFW][INFO] Host: $(uname -m) | Xcode: $(xcode-select -p 2>/dev/null || echo unknown)"
 echo "[IOS-XCFW][4/4] Packaging SsuoeFfiSdk.xcframework..."
-rm -rf "${XCFRAMEWORK_PATH}"
+rm -rf "${XCFRAMEWORK_PATH}" "${OUT_DIR}/SsuoeFfiSdk.xcframework.zip"
 xcodebuild -create-xcframework \
   -library "${REPO_ROOT}/target/aarch64-apple-ios/release/libssuoe_ffi_sdk.a" \
   -headers "${HEADERS_DIR}" \

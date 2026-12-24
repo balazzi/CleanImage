@@ -26,6 +26,7 @@ echo "🗄️  CleanImage Supabase PostgreSQL + RLS Migration Pipeline (${MODE})
 
 MIGRATIONS=(
   "supabase/migrations/001_cleanimage_schema.sql"
+  "supabase/migrations/002_oshe_sovereign_schema.sql"
   "supabase/migrations/20261128_ssuoe_universal_attestations_rls.sql"
 )
 
@@ -35,9 +36,11 @@ for mig in "${MIGRATIONS[@]}"; do
     || { echo "[SUPABASE][FAIL] Migration ${mig} missing ENABLE ROW LEVEL SECURITY." >&2; exit 1; }
 done
 
-# Verify append-only immutability trigger on SSUOE universal attestations ledger
+# Verify append-only immutability triggers on SSUOE & OSHE telemetry ledgers
 grep -qi "BEFORE UPDATE OR DELETE" "supabase/migrations/20261128_ssuoe_universal_attestations_rls.sql" \
   || { echo "[SUPABASE][FAIL] Append-only immutability trigger missing in SSUOE RLS migration." >&2; exit 1; }
+grep -qi "BEFORE UPDATE OR DELETE" "supabase/migrations/002_oshe_sovereign_schema.sql" \
+  || { echo "[SUPABASE][FAIL] Append-only immutability trigger missing in OSHE RLS migration." >&2; exit 1; }
 
 sha256sum "${MIGRATIONS[@]}"
 

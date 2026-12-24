@@ -1269,9 +1269,12 @@
     ]));
   }
 
-  // 8) STRIPE PRICING & SUBSCRIPTION TIERS APP
+  // 8) STRIPE PRICING & SUBSCRIPTION TIERS APP (6 DETERMINISTIC TIERS + AUTO-PROVISION)
   function renderPlansApp(body) {
-    const tiers = state.systemStatus?.pricingTiers || [];
+    const catalog = state.pricingCatalog;
+    const tiers = catalog?.tiers || state.systemStatus?.pricingTiers || [];
+    const autoMap = new Map((catalog?.autofilledIds || []).map((a) => [a.tierId, a]));
+
     const toggleBtn = el('button', {
       type: 'button',
       className: 'btn-secondary full-width',
@@ -1295,42 +1298,61 @@
           text: '✨ Reviewer Sandbox',
           onClick: openOnboardingModal,
         }),
+        el('a', { href: '/dashboard.html', className: 'chip-btn', text: '⚡ Stripe Auto-Fill Matrix →' }),
       ]),
     ]));
 
     for (const tier of tiers) {
-      const price = state.billingCycle === 'annual' ? `$${tier.annualPriceUsd.toLocaleString()}/yr` : `$${tier.monthlyPriceUsd.toLocaleString()}/mo`;
+      const price = tier.monthlyPriceUsd === 0
+        ? '$0 Free'
+        : state.billingCycle === 'annual'
+          ? `$${tier.annualPriceUsd.toLocaleString()}/yr`
+          : `$${tier.monthlyPriceUsd.toLocaleString()}/mo`;
+      const auto = autoMap.get(tier.id);
       const featList = el('ul', { style: 'margin:0;padding-left:16px;font-size:0.74rem;color:#a4b7c9;' }, tier.features.map((f) => el('li', { text: f })));
-      body.appendChild(el('div', { className: 'inapp-card' }, [
+      const cardChildren = [
         el('div', { className: 'lock-alert-head' }, [
           el('span', { text: tier.name }),
           el('span', { text: price }),
         ]),
-        el('p', { text: tier.targetAudience }),
+        el('p', { text: tier.categoryLabel ? `${tier.categoryLabel} · ${tier.targetAudience}` : tier.targetAudience }),
         featList,
-        el('button', {
-          type: 'button',
-          className: 'btn-primary full-width',
-          text: `Subscribe via Stripe · ${price}`,
-          onClick: async () => {
-            try {
-              const res = await apiRequest('/api/stripe/checkout', {
-                method: 'POST',
-                body: JSON.stringify({ tierId: tier.id, billingCycle: state.billingCycle }),
-              });
-              const s = res.session;
-              showReceiptDialog('Stripe Checkout Session Ready', [
-                `Plan: ${tier.name} (${s.billingCycle}) — $${s.amountUsd.toLocaleString()} USD`,
-                `Session ID: ${s.sessionId}`,
-                `Mode: ${s.mode} (Configure STRIPE_SECRET_KEY in .env for live charges)`,
-                'Cancel anytime before renewal via Stripe Billing Portal or platform store settings.',
-              ]);
-            } catch (err) {
-              showReceiptDialog('Checkout Error', [err.message]);
-            }
-          },
-        }),
-      ]));
+      ];
+      if (auto) {
+        cardChildren.push(el('pre', {
+          className: 'mono-box',
+          text: `Stripe: ${auto.productId} | ${state.billingCycle === 'annual' ? auto.annualPriceId : auto.monthlyPriceId}\nApple SKU: ${auto.appleAppStoreMonthly} | Play: ${auto.googlePlayMonthly}`,
+        }));
+      }
+      cardChildren.push(el('button', {
+        type: 'button',
+        className: 'btn-primary full-width',
+        text: tier.monthlyPriceUsd === 0 ? '✨ Activate Free Reviewer Sandbox' : `Subscribe via Stripe · ${price}`,
+        onClick: async () => {
+          if (tier.monthlyPriceUsd === 0) {
+            await activateReviewerSandbox('app_store_reviewer', state.selectedNiche);
+            openOnboardingModal();
+            return;
+          }
+          try {
+            const res = await apiRequest('/api/stripe/checkout', {
+              method: 'POST',
+              body: JSON.stringify({ tierId: tier.id, billingCycle: state.billingCycle }),
+            });
+            const s = res.session;
+            showReceiptDialog('Stripe Checkout Session Ready', [
+              `Plan: ${tier.name} (${s.billingCycle}) — $${s.amountUsd.toLocaleString()} USD`,
+              `Product / Price ID: ${s.stripeProductId} / ${s.stripePriceId}`,
+              `Session ID: ${s.sessionId}`,
+              `Mode: ${s.mode} (Configure STRIPE_SECRET_KEY in .env for live charges)`,
+              'Cancel anytime before renewal via Stripe Billing Portal or platform store settings.',
+            ]);
+          } catch (err) {
+            showReceiptDialog('Checkout Error', [err.message]);
+          }
+        },
+      }));
+      body.appendChild(el('div', { className: 'inapp-card' }, cardChildren));
     }
   }
 
@@ -1512,16 +1534,18 @@
   // ==================== BACKEND DATA HYDRATION ====================
   async function refreshBackendData() {
     try {
-      const [statusData, repData, readinessData, checklistData] = await Promise.all([
+      const [statusData, repData, readinessData, checklistData, pricingData] = await Promise.all([
         apiRequest('/api/status'),
         apiRequest('/api/reputation'),
         apiRequest('/api/release/readiness').catch(() => null),
         apiRequest('/api/reviewer/checklist').catch(() => null),
+        apiRequest('/api/pricing/catalog').catch(() => null),
       ]);
       state.systemStatus = statusData;
       state.reputationOverview = repData;
       if (readinessData) state.releaseReadiness = readinessData;
       if (checklistData) state.reviewerChecklist = checklistData;
+      if (pricingData) state.pricingCatalog = pricingData;
 
       const scoreStr = String(repData.authorityScore);
       const sideScore = document.getElementById('side-authority-score');
@@ -1617,6 +1641,12 @@
   // Register PWA Service Worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  // Mount Live WebGPU/WebGL2 3D Hologram Engine on CleanImageOS Home Widget
+  const homeGpuCanvas = document.getElementById('home-gpu-canvas');
+  if (homeGpuCanvas && window.CleanImageQuantumGPU) {
+    window.CleanImageQuantumGPU.mount(homeGpuCanvas, { preset: '2K-Balanced', authority: 0.95, threat: 0.10, mesh: 0.85 });
   }
 
   // Boot + Deep-Link Reviewer Query Parameter Support (?reviewer=1 or ?onboarding=1)

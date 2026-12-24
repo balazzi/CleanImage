@@ -91,9 +91,12 @@
       </section>
 
       <footer class="companion-footer">
-        <a href="/legal.html" class="legal-link">Privacy Policy, Terms &amp; Account Deletion →</a>
-        <a href="/legal.html#reviewer-access" class="legal-link">Store Reviewer Disclosure →</a>
-        <a href="/metrics" class="legal-link" target="_blank" rel="noopener">Prometheus SIEM ↗</a>
+        <a href="/dashboard.html" class="legal-link">⚡ Modules Dashboard →</a>
+        <a href="/telemetry.html" class="legal-link">📡 Telemetry &amp; OSHE →</a>
+        <a href="/investors.html" class="legal-link">📈 Investors →</a>
+        <a href="/runbooks.html" class="legal-link">📘 Runbooks →</a>
+        <a href="/legal.html" class="legal-link">Legal &amp; Privacy →</a>
+        <a href="/metrics" class="legal-link" target="_blank" rel="noopener">SIEM ↗</a>
       </footer>
     </aside>
 
@@ -178,7 +181,7 @@
 
           <!-- ==================== HOME SCREEN ==================== -->
           <section class="home-screen is-hidden" id="home-screen" aria-label="CleanImageOS Home Screen" inert>
-            <!-- Quantum Hologram Hero Widget -->
+            <!-- Quantum Hologram Hero Widget (Live 4K/8K WebGPU/WebGL2 Raymarcher) -->
             <button type="button" class="hologram-widget" id="hologram-widget" data-launch-app="fortress" aria-label="Open AI-Quantum Cybersecurity Protection Fortress">
               <img
                 src="/assets/quantum_fortress_core.jpg"
@@ -187,14 +190,15 @@
                 width="640"
                 height="360"
               >
+              <canvas id="home-gpu-canvas" class="hologram-bg" aria-hidden="true"></canvas>
               <div class="hologram-overlay">
                 <div class="hologram-top">
-                  <span class="holo-tag">QUANTUM HOLOGRAM · FIPS 203/204</span>
+                  <span class="holo-tag">QUANTUM HOLOGRAM · WEBGPU/VULKAN</span>
                   <span class="holo-score" id="home-authority-score">96.2</span>
                 </div>
                 <div class="hologram-bottom">
                   <strong>CleanImage Fortress Active</strong>
-                  <span>20/20 Autonomous Agents · Zero-Trust Guardrails</span>
+                  <span>20/20 Swarm · FIPS 203/204 · Core OS WAF</span>
                 </div>
               </div>
             </button>
@@ -382,6 +386,7 @@
     <div class="dialog-body" id="onboarding-dialog-body"></div>
   </dialog>
 
+  <script nonce="{{CSP_NONCE}}" defer src="/quantum-gpu-engine.js"></script>
   <script nonce="{{CSP_NONCE}}" defer src="/app.js"></script>
 </body>
 </html>

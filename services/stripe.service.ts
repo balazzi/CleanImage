@@ -9,17 +9,45 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { CLEANIMAGE_PRICING_TIERS } from '../core/config.ts';
+import {
+  DETERMINISTIC_PRICING_CATALOG,
+  getCatalogChecksum,
+  getTierById,
+  resolveAutofilledStripeIds,
+  type DeterministicPricingTier,
+  type ExtendedTierId,
+} from '../core/pricingCatalog.ts';
 import type { SubscriptionTier } from '../core/types.ts';
 import { randomUUID } from '../utils/secureRandom.ts';
 
 export interface CheckoutSessionResult {
   readonly sessionId: string;
-  readonly tierId: SubscriptionTier['id'];
+  readonly tierId: ExtendedTierId;
   readonly billingCycle: 'monthly' | 'annual';
   readonly amountUsd: number;
+  readonly stripeProductId: string;
+  readonly stripePriceId: string;
   readonly checkoutUrl: string;
   readonly mode: 'stripe-live-api' | 'stripe-local-sandbox-preview';
   readonly createdAt: number;
+}
+
+export interface AutoProvisionedCatalogItem {
+  readonly tierId: ExtendedTierId;
+  readonly category: string;
+  readonly name: string;
+  readonly monthlyPriceUsd: number;
+  readonly annualPriceUsd: number;
+  readonly productId: string;
+  readonly monthlyPriceId: string;
+  readonly annualPriceId: string;
+  readonly stripeProductEnvVar: string;
+  readonly stripeMonthlyPriceEnvVar: string;
+  readonly stripeAnnualPriceEnvVar: string;
+  readonly appleAppStoreMonthly: string;
+  readonly googlePlayMonthly: string;
+  readonly microsoftStoreAddon: string;
+  readonly action: 'live-reused' | 'live-created' | 'deterministic-autofilled';
 }
 
 const HEX64_RE = /^[0-9a-f]{64}$/i;
@@ -41,23 +69,164 @@ export class ZeroDepStripeService {
     return CLEANIMAGE_PRICING_TIERS;
   }
 
+  public getDeterministicCatalog(): {
+    readonly catalogChecksumSha3: string;
+    readonly tiers: readonly DeterministicPricingTier[];
+    readonly autofilledIds: ReturnType<typeof resolveAutofilledStripeIds>;
+  } {
+    return {
+      catalogChecksumSha3: getCatalogChecksum(),
+      tiers: DETERMINISTIC_PRICING_CATALOG,
+      autofilledIds: resolveAutofilledStripeIds(),
+    };
+  }
+
+  /**
+   * Auto-creates or idempotently reuses Stripe Products & Monthly/Annual Price IDs
+   * by lookup_key when STRIPE_SECRET_KEY is configured and applyLive=true;
+   * otherwise deterministically autofills SHA3-derived sandbox Product & Price IDs.
+   */
+  public async autoProvisionCatalog(opts?: { applyLive?: boolean }): Promise<{
+    readonly mode: 'stripe-live-autoprovisioned' | 'deterministic-sandbox-autofill';
+    readonly catalogChecksumSha3: string;
+    readonly generatedAt: string;
+    readonly items: readonly AutoProvisionedCatalogItem[];
+    readonly envAutofillSnippet: string;
+  }> {
+    const items: AutoProvisionedCatalogItem[] = [];
+    const useLive = Boolean(opts?.applyLive && this.secretKey);
+
+    for (const tier of DETERMINISTIC_PRICING_CATALOG) {
+      let productId = process.env[tier.storeIds.stripeProductEnvVar] || tier.storeIds.stripeDeterministicProductId;
+      let monthlyPriceId = process.env[tier.storeIds.stripeMonthlyPriceEnvVar] || tier.storeIds.stripeDeterministicMonthlyPriceId;
+      let annualPriceId = process.env[tier.storeIds.stripeAnnualPriceEnvVar] || tier.storeIds.stripeDeterministicAnnualPriceId;
+      let action: AutoProvisionedCatalogItem['action'] = 'deterministic-autofilled';
+
+      if (useLive && tier.monthlyPriceCents > 0) {
+        const headers = {
+          Authorization: `Bearer ${this.secretKey}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        };
+        const lookupRes = await fetch(
+          `https://api.stripe.com/v1/prices?lookup_keys[]=${encodeURIComponent(tier.storeIds.stripeMonthlyLookupKey)}&lookup_keys[]=${encodeURIComponent(tier.storeIds.stripeAnnualLookupKey)}&active=true`,
+          { headers: { Authorization: `Bearer ${this.secretKey}` }, signal: AbortSignal.timeout(10_000) },
+        );
+        if (lookupRes.ok) {
+          const existing = (await lookupRes.json()) as {
+            data: { id: string; product: string; lookup_key: string }[];
+          };
+          const mo = existing.data.find((p) => p.lookup_key === tier.storeIds.stripeMonthlyLookupKey);
+          const yr = existing.data.find((p) => p.lookup_key === tier.storeIds.stripeAnnualLookupKey);
+          if (mo && yr) {
+            productId = String(mo.product);
+            monthlyPriceId = mo.id;
+            annualPriceId = yr.id;
+            action = 'live-reused';
+          } else {
+            const prodForm = new URLSearchParams({
+              name: `CleanImage ${tier.name}`,
+              description: tier.tagline,
+              'metadata[cleanimage_tier]': tier.id,
+              'metadata[category]': tier.category,
+            });
+            const prodRes = await fetch('https://api.stripe.com/v1/products', {
+              method: 'POST',
+              headers,
+              body: prodForm.toString(),
+              signal: AbortSignal.timeout(10_000),
+            });
+            if (prodRes.ok) {
+              const prod = (await prodRes.json()) as { id: string };
+              productId = prod.id;
+              const moForm = new URLSearchParams({
+                product: productId,
+                currency: 'usd',
+                unit_amount: String(tier.monthlyPriceCents),
+                'recurring[interval]': 'month',
+                lookup_key: tier.storeIds.stripeMonthlyLookupKey,
+              });
+              const yrForm = new URLSearchParams({
+                product: productId,
+                currency: 'usd',
+                unit_amount: String(tier.annualPriceCents),
+                'recurring[interval]': 'year',
+                lookup_key: tier.storeIds.stripeAnnualLookupKey,
+              });
+              const [moRes, yrRes] = await Promise.all([
+                fetch('https://api.stripe.com/v1/prices', { method: 'POST', headers, body: moForm.toString(), signal: AbortSignal.timeout(10_000) }),
+                fetch('https://api.stripe.com/v1/prices', { method: 'POST', headers, body: yrForm.toString(), signal: AbortSignal.timeout(10_000) }),
+              ]);
+              if (moRes.ok && yrRes.ok) {
+                monthlyPriceId = ((await moRes.json()) as { id: string }).id;
+                annualPriceId = ((await yrRes.json()) as { id: string }).id;
+                action = 'live-created';
+              }
+            }
+          }
+        }
+      }
+
+      items.push({
+        tierId: tier.id,
+        category: tier.categoryLabel,
+        name: tier.name,
+        monthlyPriceUsd: tier.monthlyPriceUsd,
+        annualPriceUsd: tier.annualPriceUsd,
+        productId,
+        monthlyPriceId,
+        annualPriceId,
+        stripeProductEnvVar: tier.storeIds.stripeProductEnvVar,
+        stripeMonthlyPriceEnvVar: tier.storeIds.stripeMonthlyPriceEnvVar,
+        stripeAnnualPriceEnvVar: tier.storeIds.stripeAnnualPriceEnvVar,
+        appleAppStoreMonthly: tier.storeIds.appleAppStoreMonthly,
+        googlePlayMonthly: tier.storeIds.googlePlayMonthly,
+        microsoftStoreAddon: tier.storeIds.microsoftStoreAddon,
+        action,
+      });
+    }
+
+    const envAutofillSnippet = items
+      .map(
+        (i) =>
+          `${i.stripeProductEnvVar}=${i.productId}\n${i.stripeMonthlyPriceEnvVar}=${i.monthlyPriceId}\n${i.stripeAnnualPriceEnvVar}=${i.annualPriceId}`,
+      )
+      .join('\n');
+
+    return {
+      mode: useLive ? 'stripe-live-autoprovisioned' : 'deterministic-sandbox-autofill',
+      catalogChecksumSha3: getCatalogChecksum(),
+      generatedAt: new Date().toISOString(),
+      items,
+      envAutofillSnippet,
+    };
+  }
+
   public async createCheckoutSession(params: {
-    tierId: SubscriptionTier['id'];
+    tierId: ExtendedTierId;
     billingCycle: 'monthly' | 'annual';
     customerEmail?: string;
     successUrl: string;
     cancelUrl: string;
   }): Promise<CheckoutSessionResult> {
-    const tier = CLEANIMAGE_PRICING_TIERS.find((t) => t.id === params.tierId) ?? CLEANIMAGE_PRICING_TIERS[0];
+    const tier = getTierById(params.tierId);
     const amountUsd = params.billingCycle === 'annual' ? tier.annualPriceUsd : tier.monthlyPriceUsd;
-    const priceId = process.env[tier.stripePriceEnvVar];
+    const priceEnvVar = params.billingCycle === 'annual'
+      ? tier.storeIds.stripeAnnualPriceEnvVar
+      : tier.storeIds.stripeMonthlyPriceEnvVar;
+    const livePriceId = process.env[priceEnvVar];
+    const resolvedProductId = process.env[tier.storeIds.stripeProductEnvVar] || tier.storeIds.stripeDeterministicProductId;
+    const resolvedPriceId =
+      livePriceId ||
+      (params.billingCycle === 'annual'
+        ? tier.storeIds.stripeDeterministicAnnualPriceId
+        : tier.storeIds.stripeDeterministicMonthlyPriceId);
 
-    if (this.secretKey && priceId) {
+    if (this.secretKey && livePriceId && amountUsd > 0) {
       const form = new URLSearchParams({
         mode: 'subscription',
         success_url: params.successUrl,
         cancel_url: params.cancelUrl,
-        'line_items[0][price]': priceId,
+        'line_items[0][price]': livePriceId,
         'line_items[0][quantity]': '1',
       });
       if (params.customerEmail) form.set('customer_email', params.customerEmail);
@@ -78,6 +247,8 @@ export class ZeroDepStripeService {
           tierId: tier.id,
           billingCycle: params.billingCycle,
           amountUsd,
+          stripeProductId: resolvedProductId,
+          stripePriceId: livePriceId,
           checkoutUrl: data.url,
           mode: 'stripe-live-api',
           createdAt: Date.now(),
@@ -92,7 +263,9 @@ export class ZeroDepStripeService {
       tierId: tier.id,
       billingCycle: params.billingCycle,
       amountUsd,
-      checkoutUrl: `${params.successUrl}${sep}session_id=${sessionId}&tier=${tier.id}&cycle=${params.billingCycle}`,
+      stripeProductId: resolvedProductId,
+      stripePriceId: resolvedPriceId,
+      checkoutUrl: `${params.successUrl}${sep}session_id=${sessionId}&tier=${tier.id}&cycle=${params.billingCycle}&price=${resolvedPriceId}`,
       mode: 'stripe-local-sandbox-preview',
       createdAt: Date.now(),
     };

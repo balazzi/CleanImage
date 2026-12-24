@@ -1,0 +1,25 @@
+[Unit]
+Description=CleanImage + OSHE v4.0 Bare-Metal Sovereign Hyper-Supervisor Daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cleanimage
+Group=cleanimage
+WorkingDirectory=/opt/cleanimage
+ExecStart=/usr/bin/node --experimental-strip-types /opt/cleanimage/server.ts
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/cleanimage/logs
+MemoryMax=512M
+CPUQuota=150%
+Environment=NODE_ENV=production
+Environment=PORT=8787
+
+[Install]
+WantedBy=multi-user.target

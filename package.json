@@ -37,7 +37,8 @@
     "release:one-click": "bash scripts/one-click-release.sh --submit",
     "release:cloudflare:dry-run": "bash scripts/release/deploy-cloudflare.sh --dry-run",
     "release:supabase:dry-run": "bash scripts/release/deploy-supabase.sh --dry-run",
-    "release:stripe:dry-run": "node --experimental-strip-types scripts/release/configure-stripe-webhook.mjs --dry-run"
+    "release:stripe:dry-run": "node --experimental-strip-types scripts/release/configure-stripe-webhook.mjs --dry-run",
+    "release:stripe:catalog:dry-run": "node --experimental-strip-types scripts/release/provision-stripe-catalog.mjs --dry-run"
   },
   "keywords": [
     "cleanimage",

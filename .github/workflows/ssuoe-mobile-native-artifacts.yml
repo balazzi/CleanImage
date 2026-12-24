@@ -2,12 +2,24 @@ name: SSUOE v4.0 — Build Android JNI (.so) & iOS XCFramework Native PQC Artifa
 
 on:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: "macOS hosted runner label (macos-15-intel avoids ARM64 runner pool exhaustion)"
+        required: false
+        default: "macos-15-intel"
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-latest
   push:
     branches: [main, master]
     paths:
       - "crates/ssuoe-core/**"
       - "crates/ssuoe-ffi-sdk/**"
       - "scripts/build-mobile-*.sh"
+      - ".github/workflows/ssuoe-mobile-native-artifacts.yml"
 
 jobs:
   verify-mobile-ffi-unit-tests:
@@ -33,8 +45,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
+      - name: Install prebuilt cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
       - name: Compile Android Native JNI Libraries
         run: |
           chmod +x scripts/build-mobile-android-so.sh
@@ -48,7 +62,7 @@ jobs:
   build-ios-xcframework:
     name: Build iOS SsuoeFfiSdk.xcframework (macOS Runner — Zero Local Mac)
     needs: verify-mobile-ffi-unit-tests
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

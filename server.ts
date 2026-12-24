@@ -46,6 +46,23 @@ import { getWebCryptoPosture } from './platform/web/wasmCrypto.ts';
 import { createWebAuthnChallenge } from './platform/pwa/webAuthn.ts';
 import { getServerSecurityPosture } from './platform/server/hsmTee.ts';
 import { scrubDeepObject, redactAllLeaks } from './security/secretLeakGuard.ts';
+import type { ExtendedTierId } from './core/pricingCatalog.ts';
+import { quantumAuthRbac, type MfaChannel, type QuantumPermission, type QuantumRole } from './security/quantumAuthRbac.ts';
+import { runQuantumPhysicsMathDiagnostics, simulateQuantumHamiltonianEvolution } from './cryptographic/quantumPhysicsMath.ts';
+import { liquidMeshEvoCrypt } from './orchestration/liquidMeshEvoCrypt.ts';
+import { dynamicResourceOptimizer } from './orchestration/dynamicResourceOptimizer.ts';
+import {
+  scanPayloadForCyberThreats,
+  darkWebMonitor,
+  identityShield,
+  nativeOsFirewallWaf,
+} from './security/cyberDefenseSuite.ts';
+import { growthMarketingSeoService } from './services/growthMarketingSeo.service.ts';
+import { getVulkanGraphicsPosture } from './platform/vulkan/vulkan_pipeline_config.ts';
+import { astMutator } from './security/astMutator.ts';
+import { autonomousOsAntivirus, type DynamicAvRule } from './security/autonomousOsAntivirus.ts';
+import { quantumTelemetryOrchestrator } from './orchestration/quantumTelemetryOrchestrator.ts';
+import { osheBridgeService } from './services/osheBridge.service.ts';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
@@ -534,10 +551,21 @@ export function createCleanImageServer(): http.Server {
         });
       }
 
-      // === STRIPE CHECKOUT & WEBHOOK ===
+      // === STRIPE CHECKOUT, DETERMINISTIC CATALOG, AUTO-PROVISION & WEBHOOK ===
+      if (method === 'GET' && pathname === '/api/pricing/catalog') {
+        return sendJson(res, 200, stripeService.getDeterministicCatalog());
+      }
+
+      if (method === 'POST' && pathname === '/api/stripe/auto-provision') {
+        const body = await readJsonBody(req);
+        const applyLive = Boolean(body.applyLive);
+        const provisioned = await stripeService.autoProvisionCatalog({ applyLive });
+        return sendJson(res, 200, provisioned);
+      }
+
       if (method === 'POST' && pathname === '/api/stripe/checkout') {
         const body = await readJsonBody(req);
-        const tierId = String(body.tierId || 'executive') as SubscriptionTier['id'];
+        const tierId = String(body.tierId || 'executive') as ExtendedTierId;
         const billingCycle = body.billingCycle === 'annual' ? 'annual' : 'monthly';
         const safeOrigin = resolveSafeOrigin(req);
         const session = await stripeService.createCheckoutSession({
@@ -557,6 +585,381 @@ export function createCleanImageServer(): http.Server {
         if (!check.valid) return sendJson(res, 400, { received: false, error: check.reason });
         siemTelemetry.emit('stripe_webhook', 'low', 'Verified Stripe HMAC-SHA256 webhook event.');
         return sendJson(res, 200, { received: true, timestamp: check.timestamp });
+      }
+
+      // === AI-QUANTUM RBAC, BIOMETRICS & MULTI-CHANNEL MFA (SMS / EMAIL / VOICE / TOTP / PASSKEYS) ===
+      if (method === 'GET' && pathname === '/api/auth/rbac/matrix') {
+        return sendJson(res, 200, { matrix: quantumAuthRbac.getRbacMatrix() });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/rbac/evaluate') {
+        const body = await readJsonBody(req);
+        const evaluation = quantumAuthRbac.evaluateAccess({
+          actorId: sanitizeUserInput(String(body.actorId || 'operator@cleanimage.app'), 96),
+          role: body.role ? (String(body.role) as QuantumRole) : undefined,
+          permission: String(body.permission || 'reputation:read') as QuantumPermission,
+          verifiedFactors: Array.isArray(body.verifiedFactors) ? (body.verifiedFactors as MfaChannel[]) : [],
+          deviceAttested: body.deviceAttested !== false,
+          anomalyScore: typeof body.anomalyScore === 'number' ? body.anomalyScore : 0.08,
+          pqcSessionActive: body.pqcSessionActive !== false,
+        });
+        return sendJson(res, 200, evaluation);
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/mfa/otp/issue') {
+        const body = await readJsonBody(req);
+        const channelRaw = String(body.channel || 'sms');
+        const channel = channelRaw === 'email' || channelRaw === 'phone_voice' ? channelRaw : 'sms';
+        const destination = sanitizeUserInput(String(body.destination || '+14155550199'), 120);
+        const actorId = sanitizeUserInput(String(body.actorId || 'operator@cleanimage.app'), 96);
+        const safeOrigin = resolveSafeOrigin(req);
+        const challenge = quantumAuthRbac.issueOtpChallenge({
+          actorId,
+          channel,
+          destination,
+          rpDomain: new URL(safeOrigin).hostname,
+        });
+        return sendJson(res, 201, challenge);
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/mfa/otp/verify') {
+        const body = await readJsonBody(req);
+        const outcome = quantumAuthRbac.verifyOtpChallenge(
+          sanitizeUserInput(String(body.challengeId || ''), 64),
+          sanitizeUserInput(String(body.code || ''), 12),
+        );
+        return sendJson(res, outcome.verified ? 200 : 400, outcome);
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/mfa/totp/enroll') {
+        const body = await readJsonBody(req);
+        const actorId = sanitizeUserInput(String(body.actorId || 'operator@cleanimage.app'), 96);
+        return sendJson(res, 201, quantumAuthRbac.enrollTotp(actorId));
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/mfa/totp/verify') {
+        const body = await readJsonBody(req);
+        const actorId = sanitizeUserInput(String(body.actorId || 'operator@cleanimage.app'), 96);
+        const outcome = quantumAuthRbac.verifyTotp(actorId, sanitizeUserInput(String(body.code || ''), 12));
+        return sendJson(res, outcome.verified ? 200 : 400, outcome);
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/biometric/register') {
+        const body = await readJsonBody(req);
+        const rawType = String(body.authenticatorType || 'face_id');
+        const authenticatorType =
+          rawType === 'touch_id' || rawType === 'windows_hello' || rawType === 'android_strongbox' || rawType === 'yubikey_fido2'
+            ? rawType
+            : 'face_id';
+        const record = quantumAuthRbac.registerBiometricPasskey({
+          actorId: sanitizeUserInput(String(body.actorId || 'operator@cleanimage.app'), 96),
+          deviceLabel: sanitizeUserInput(String(body.deviceLabel || 'CleanImageOS Biometric Enclave'), 64),
+          authenticatorType,
+        });
+        return sendJson(res, 201, { passkey: record });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/biometric/verify') {
+        const body = await readJsonBody(req);
+        const outcome = quantumAuthRbac.verifyBiometricAssertion({
+          credentialId: sanitizeUserInput(String(body.credentialId || ''), 96),
+          signCount: Number(body.signCount ?? 2),
+          userVerified: body.userVerified !== false,
+        });
+        return sendJson(res, outcome.verified ? 200 : 403, outcome);
+      }
+
+      // === ADVANCED COMPLEX MATHEMATICS & QUANTUM PHYSICS ENGINE ===
+      if (method === 'GET' && pathname === '/api/math/quantum-physics') {
+        return sendJson(res, 200, runQuantumPhysicsMathDiagnostics());
+      }
+
+      if (method === 'POST' && pathname === '/api/math/hamiltonian') {
+        const body = await readJsonBody(req);
+        return sendJson(
+          res,
+          200,
+          simulateQuantumHamiltonianEvolution({
+            couplingJ: typeof body.couplingJ === 'number' ? body.couplingJ : 1.15,
+            transverseFieldH: typeof body.transverseFieldH === 'number' ? body.transverseFieldH : 0.85,
+            steps: typeof body.steps === 'number' ? body.steps : 40,
+          }),
+        );
+      }
+
+      // === QUANTUM PQC TELEMETRY, LIQUID COMPUTE P2P MESH, EVOCRYPT OTA & SELF-EVOLVING OS ===
+      if (method === 'GET' && pathname === '/api/mesh/status') {
+        return sendJson(res, 200, liquidMeshEvoCrypt.getStatusSnapshot());
+      }
+
+      if (method === 'POST' && pathname === '/api/mesh/dispatch') {
+        const body = await readJsonBody(req);
+        const receipt = liquidMeshEvoCrypt.scheduleWorkload({
+          taskType: sanitizeUserInput(String(body.taskType || 'pqc-mldsa87-batch'), 64),
+          payloadBytes: typeof body.payloadBytes === 'number' ? body.payloadBytes : 4096,
+          requireEnclave: body.requireEnclave !== false,
+        });
+        return sendJson(res, 200, receipt);
+      }
+
+      if (method === 'POST' && pathname === '/api/evocrypt/ota') {
+        const body = await readJsonBody(req);
+        const release = liquidMeshEvoCrypt.applyEvoCryptOta({
+          targetKem: body.targetKem ? (String(body.targetKem) as QuantumAlgorithmFamily) : undefined,
+          targetSignature: body.targetSignature ? (String(body.targetSignature) as QuantumAlgorithmFamily) : undefined,
+          policyVersion: body.policyVersion ? sanitizeUserInput(String(body.policyVersion), 48) : undefined,
+          simulateTamper: Boolean(body.simulateTamper),
+        });
+        return sendJson(res, release.signatureVerified ? 200 : 409, release);
+      }
+
+      if (method === 'POST' && pathname === '/api/mesh/evolve') {
+        const body = await readJsonBody(req);
+        const gen = liquidMeshEvoCrypt.evolveDefensePolicy({
+          wafBlocksLastMin: typeof body.wafBlocksLastMin === 'number' ? body.wafBlocksLastMin : undefined,
+          darkWebExposureCount: typeof body.darkWebExposureCount === 'number' ? body.darkWebExposureCount : undefined,
+          malwareDetections: typeof body.malwareDetections === 'number' ? body.malwareDetections : undefined,
+          defamationVelocity: typeof body.defamationVelocity === 'number' ? body.defamationVelocity : undefined,
+        });
+        return sendJson(res, 200, gen);
+      }
+
+      if (method === 'POST' && pathname === '/api/mesh/zero-dev-deploy') {
+        const body = await readJsonBody(req);
+        const blueprint = liquidMeshEvoCrypt.generateZeroDevDeploymentBlueprint({
+          organizationName: sanitizeUserInput(String(body.organizationName || 'CleanImage Enterprise'), 80),
+          niche: (body.niche ? String(body.niche) : 'corporations') as NicheCategory,
+          tierId: (body.tierId ? String(body.tierId) : 'enterprise') as ExtendedTierId,
+          region: body.region ? sanitizeUserInput(String(body.region), 32) : 'us-west-global',
+        });
+        return sendJson(res, 200, blueprint);
+      }
+
+      // === DYNAMIC RESOURCE OPTIMIZER (PID CLOSED-LOOP) ===
+      if (method === 'GET' && pathname === '/api/optimizer/status') {
+        return sendJson(res, 200, dynamicResourceOptimizer.sampleAndOptimize());
+      }
+
+      if (method === 'POST' && pathname === '/api/optimizer/rebalance') {
+        const body = await readJsonBody(req);
+        return sendJson(
+          res,
+          200,
+          dynamicResourceOptimizer.sampleAndOptimize({
+            simulatedCpuPercent: typeof body.simulatedCpuPercent === 'number' ? body.simulatedCpuPercent : undefined,
+            simulatedMemoryPercent: typeof body.simulatedMemoryPercent === 'number' ? body.simulatedMemoryPercent : undefined,
+            batteryPercent: typeof body.batteryPercent === 'number' ? body.batteryPercent : undefined,
+          }),
+        );
+      }
+
+      // === CYBER DEFENSE SUITE: ANTI-MALWARE/RANSOMWARE/SCAM/FRAUD/SPAM, DARK-WEB, IDENTITY & OS WAF ===
+      if (method === 'POST' && pathname === '/api/cyber/scan') {
+        const body = await readJsonBody(req);
+        const scan = scanPayloadForCyberThreats({
+          content: String(body.content || ''),
+          filename: body.filename ? sanitizeUserInput(String(body.filename), 120) : undefined,
+        });
+        return sendJson(res, 200, scan);
+      }
+
+      if (method === 'GET' && pathname === '/api/darkweb/exposures') {
+        return sendJson(res, 200, { exposures: darkWebMonitor.listExposures() });
+      }
+
+      if (method === 'POST' && pathname === '/api/darkweb/scan') {
+        const body = await readJsonBody(req);
+        return sendJson(
+          res,
+          200,
+          darkWebMonitor.scanTarget({
+            entityName: sanitizeUserInput(String(body.entityName || 'Harborview Cardiology'), 96),
+            identifier: sanitizeUserInput(String(body.identifier || 'exec@cleanimage.app'), 120),
+          }),
+        );
+      }
+
+      if (method === 'POST' && pathname === '/api/darkweb/takedown') {
+        const body = await readJsonBody(req);
+        const resTakedown = darkWebMonitor.dispatchTakedownRemoval(
+          sanitizeUserInput(String(body.exposureId || ''), 64),
+        );
+        return sendJson(res, resTakedown.dispatched ? 200 : 404, resTakedown);
+      }
+
+      if (method === 'GET' && pathname === '/api/identity/status') {
+        return sendJson(res, 200, identityShield.getStatus());
+      }
+
+      if (method === 'POST' && pathname === '/api/identity/check') {
+        const body = await readJsonBody(req);
+        return sendJson(
+          res,
+          200,
+          identityShield.checkImpersonation({
+            protectedName: sanitizeUserInput(String(body.protectedName || 'CleanImage'), 80),
+            suspectHandleOrDomain: sanitizeUserInput(String(body.suspectHandleOrDomain || ''), 120),
+          }),
+        );
+      }
+
+      if (method === 'GET' && pathname === '/api/waf/status') {
+        return sendJson(res, 200, nativeOsFirewallWaf.getStatus());
+      }
+
+      if (method === 'POST' && pathname === '/api/waf/inspect') {
+        const body = await readJsonBody(req);
+        const verdict = nativeOsFirewallWaf.inspectRequest({
+          ip: sanitizeUserInput(String(body.ip || '198.51.100.42'), 45),
+          method: sanitizeUserInput(String(body.method || 'GET'), 10),
+          rawUrl: String(body.rawUrl || '/'),
+          userAgent: body.userAgent ? String(body.userAgent) : undefined,
+          bodySnippet: body.bodySnippet ? String(body.bodySnippet) : undefined,
+        });
+        return sendJson(res, 200, { verdict, status: nativeOsFirewallWaf.getStatus() });
+      }
+
+      // === AUTO SEO-ASO, AUTO-MARKETING, INVESTORS & VULKAN 4K/8K GRAPHICS ===
+      if (method === 'POST' && pathname === '/api/growth/seo-aso') {
+        const body = await readJsonBody(req);
+        return sendJson(
+          res,
+          200,
+          growthMarketingSeoService.generateSeoAsoPackage(
+            sanitizeUserInput(String(body.brandName || 'CleanImage'), 48),
+            (body.niche ? String(body.niche) : 'corporations') as NicheCategory,
+          ),
+        );
+      }
+
+      if (method === 'POST' && pathname === '/api/growth/marketing') {
+        const body = await readJsonBody(req);
+        return sendJson(
+          res,
+          200,
+          growthMarketingSeoService.generateAutoMarketingCampaign(
+            sanitizeUserInput(String(body.brandName || 'CleanImage'), 48),
+            (body.niche ? String(body.niche) : 'corporations') as NicheCategory,
+          ),
+        );
+      }
+
+      if (method === 'GET' && pathname === '/api/investors/overview') {
+        return sendJson(res, 200, growthMarketingSeoService.getInvestorMetricsSnapshot());
+      }
+
+      if (method === 'GET' && pathname === '/api/graphics/vulkan') {
+        const opt = dynamicResourceOptimizer.getLatest();
+        return sendJson(res, 200, getVulkanGraphicsPosture(opt.allocations.vulkanRenderPreset));
+      }
+
+      // === PILLAR 5: AST-MUTATOR, AUTONOMOUS CORE OS ANTIVIRUS & QUANTUM TELEMETRY ORCHESTRATOR ===
+      if (method === 'GET' && pathname === '/api/ast/status') {
+        return sendJson(res, 200, astMutator.getStatus());
+      }
+
+      if (method === 'POST' && pathname === '/api/ast/mutate') {
+        const body = await readJsonBody(req);
+        const rawMode = String(body.mode || 'defensive_harden');
+        const mode =
+          rawMode === 'polymorphic_mtd' || rawMode === 'mutation_test'
+            ? rawMode
+            : 'defensive_harden';
+        const result = astMutator.mutate({
+          sourceCode: String(body.sourceCode || ''),
+          mode,
+          seedLabel: body.seedLabel ? sanitizeUserInput(String(body.seedLabel), 48) : undefined,
+        });
+        return sendJson(res, 200, result);
+      }
+
+      if (method === 'GET' && pathname === '/api/antivirus/status') {
+        return sendJson(res, 200, autonomousOsAntivirus.getEngineStatus());
+      }
+
+      if (method === 'POST' && pathname === '/api/antivirus/scan') {
+        const body = await readJsonBody(req);
+        const rawBytes =
+          typeof body.base64Bytes === 'string' && body.base64Bytes.length > 0
+            ? new Uint8Array(Buffer.from(body.base64Bytes, 'base64'))
+            : undefined;
+        const result = autonomousOsAntivirus.scanSample({
+          sampleName: sanitizeUserInput(String(body.sampleName || 'sample.bin'), 120),
+          content: typeof body.content === 'string' ? body.content : undefined,
+          rawBytes,
+          autoQuarantine: body.autoQuarantine !== false,
+        });
+        return sendJson(res, 200, result);
+      }
+
+      if (method === 'POST' && pathname === '/api/antivirus/sweep') {
+        return sendJson(res, 200, autonomousOsAntivirus.runAutonomousSweep());
+      }
+
+      if (method === 'POST' && pathname === '/api/antivirus/quarantine/purge') {
+        const body = await readJsonBody(req);
+        const out = autonomousOsAntivirus.purgeQuarantineItem(
+          sanitizeUserInput(String(body.quarantineId || ''), 64),
+        );
+        return sendJson(res, out.purged ? 200 : 404, out);
+      }
+
+      if (method === 'POST' && pathname === '/api/antivirus/rules/update') {
+        const body = await readJsonBody(req);
+        const rawRule = (body.rule && typeof body.rule === 'object' ? body.rule : {}) as Record<string, unknown>;
+        const rawSev = String(rawRule.severity || 'high');
+        const severity =
+          rawSev === 'critical' || rawSev === 'medium' || rawSev === 'low' ? rawSev : 'high';
+        const rule: DynamicAvRule = {
+          id: sanitizeUserInput(String(rawRule.id || 'OSAV-DYN-CUSTOM'), 40),
+          name: sanitizeUserInput(String(rawRule.name || 'Dynamic Heuristic Rule'), 80),
+          patternSource: String(rawRule.patternSource || ''),
+          flags: sanitizeUserInput(String(rawRule.flags || 'i'), 6),
+          severity,
+          category: 'virus_malware',
+        };
+        const out = autonomousOsAntivirus.hotUpdateRule({
+          rule,
+          expectedManifestSha3: sanitizeUserInput(String(body.expectedManifestSha3 || ''), 128),
+        });
+        return sendJson(res, out.accepted ? 200 : 409, out);
+      }
+
+      if (method === 'GET' && pathname === '/api/telemetry/orchestrator') {
+        return sendJson(res, 200, {
+          ...quantumTelemetryOrchestrator.getOrchestratorDashboardState(),
+          oshe: osheBridgeService.getStatus(),
+        });
+      }
+
+      if (method === 'POST' && pathname === '/api/telemetry/orchestrator/snapshot') {
+        const body = await readJsonBody(req);
+        const snap = quantumTelemetryOrchestrator.captureCorrelatedSnapshot({
+          triggerAutoRemediationIfElevated: body.triggerAutoRemediationIfElevated !== false,
+        });
+        const osheCycle = osheBridgeService.executeCycle();
+        return sendJson(res, 200, { snapshot: snap, osheCycle });
+      }
+
+      if (method === 'GET' && pathname === '/api/telemetry/otlp') {
+        return sendJson(res, 200, quantumTelemetryOrchestrator.exportOtlpMetrics());
+      }
+
+      // === OMNI-SOVEREIGN HYPER-SUPERVISOR ENGINE (OSHE v4.0 BARE-METAL RUST) ===
+      if (method === 'GET' && pathname === '/api/oshe/status') {
+        return sendJson(res, 200, osheBridgeService.getStatus());
+      }
+
+      if (method === 'POST' && pathname === '/api/oshe/cycle') {
+        return sendJson(res, 200, osheBridgeService.executeCycle());
+      }
+
+      if (method === 'POST' && pathname === '/api/oshe/chaos') {
+        return sendJson(res, 200, osheBridgeService.runChaosCampaign());
+      }
+
+      if (method === 'POST' && pathname === '/api/oshe/bench') {
+        return sendJson(res, 200, osheBridgeService.runMicroBenchmark());
       }
 
       // === STATIC CleanImageOS FILES ===

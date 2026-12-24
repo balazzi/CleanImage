@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.cleanimage.oshe.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/node</string>
+        <string>--experimental-strip-types</string>
+        <string>/Applications/CleanImage.app/Contents/Resources/server.ts</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>NODE_ENV</key>
+        <string>production</string>
+        <key>PORT</key>
+        <string>8787</string>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/tmp/cleanimage-oshe.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/cleanimage-oshe.err.log</string>
+</dict>
+</plist>

@@ -15,7 +15,7 @@ echo "----------------------------------------------------------------"
 echo "1/5 Running pre-release Audit Agent & secret scan..."
 bash "$ROOT_DIR/scripts/audit-hook.sh"
 
-echo "2/5 Running full 24-suite TDD, SSUOE, Reviewer-Release, Secret-Leak, Penetration & Red-Team QA..."
+echo "2/5 Running full 29-suite TDD, SSUOE, OSHE 55-Module Rust, AST-Mutator, Core OS Antivirus, Cyber-WAF, Mesh/EvoCrypt, Pricing/RBAC, Secret-Leak & Red-Team QA..."
 (cd "$ROOT_DIR" && npm test)
 
 echo "3/5 Running NIST PQC & regulatory compliance verification..."

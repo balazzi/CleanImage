@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBase64Url } from '../utils/secureRandom.ts';
 import { getTls13PqcPolicy } from '../pqc/tls/tls13_pqc.ts';
 import { AdaptiveRateLimiter } from '../security/rateLimiter.ts';
+import { nativeOsFirewallWaf } from '../security/cyberDefenseSuite.ts';
 
 export interface GatewaySecurityResult {
   readonly allowed: boolean;
@@ -97,7 +98,22 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
     return { allowed: false, nonce, reason: 'rate_limit_exceeded' };
   }
 
-  // 5) Fetch Metadata Resource Isolation
+  // 5) Core Native OS Firewall & WAF Edge Inspection (SQLi, XSS, SSRF, XXE, CMDi, Scanner Bots)
+  const wafVerdict = nativeOsFirewallWaf.inspectRequest({
+    ip: clientIp,
+    method,
+    rawUrl,
+    userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+  });
+  res.setHeader('X-CleanImage-WAF', wafVerdict.allowed ? 'enforced-pass' : `blocked:${wafVerdict.matchedRuleId ?? 'rule'}`);
+  if (!wafVerdict.allowed) {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({ error: wafVerdict.reason, ruleId: wafVerdict.matchedRuleId }));
+    return { allowed: false, nonce, reason: `waf_blocked_${wafVerdict.matchedRuleId ?? 'rule'}` };
+  }
+
+  // 6) Fetch Metadata Resource Isolation
   const fetchSite = req.headers['sec-fetch-site'] as string | undefined;
   const fetchMode = req.headers['sec-fetch-mode'] as string | undefined;
   const fetchDest = req.headers['sec-fetch-dest'] as string | undefined;

@@ -23,10 +23,13 @@
 
 - **One-Click Build · Deploy · Release · Submit — All 11 Targets (`scripts/one-click-release.sh`, `.github/workflows/one-click-build-deploy-release-submit.yml`)**: Windows & macOS (Electron + Tauri v2 `platform/tauri/`), iOS (`Info.plist`, `PrivacyInfo.xcprivacy`, Secure Enclave + XCFramework), Android (`AndroidManifest.xml`, `network_security_config.xml`, Capacitor 6 `platform/capacitor/`, Keystore + JNI `.so`), installable PWA (`WebAuthn` + `manifest.webmanifest` + `sw.js`), Cloudflare Pages Dual-Build & Telemetry Worker (`scripts/release/deploy-cloudflare.sh`), Stripe multi-`v1` replay-protected Webhook Provisioning (`scripts/release/configure-stripe-webhook.mjs`), Supabase RLS Migrations (`scripts/release/deploy-supabase.sh`), and signed GitHub Releases sealed with FIPS 204 ML-DSA-87.
 
+- **Deterministic Multi-Store & Stripe Pricing, AI-Quantum RBAC/MFA & Quantum Physics Math (`core/pricingCatalog.ts`, `security/quantumAuthRbac.ts`, `cryptographic/quantumPhysicsMath.ts`)**: 6 deterministic USD tiers with Apple/Google/Microsoft Store SKUs and auto-create/autofill Stripe Product & Price IDs (`npm run release:stripe:catalog:dry-run`), 7-role/18-permission Quantum RBAC, Bayesian adaptive step-up, FIDO2 Biometrics, RFC 6238 TOTP, origin-bound WebOTP SMS/Email/Voice MFA, Kyber ring NTT/INTT mod 3329, Miller-Rabin/CRT, Crank-Nicolson Hamiltonian unitary evolution, and Ornstein-Uhlenbeck stability proofs.
+- **Liquid Compute P2P Mesh, EvoCrypt OTA, Self-Evolving OS, DynamicResourceOptimizer, Cyber Defense / Dark-Web / Core OS WAF & 4K/8K WebGPU/Vulkan (`orchestration/liquidMeshEvoCrypt.ts`, `orchestration/dynamicResourceOptimizer.ts`, `security/cyberDefenseSuite.ts`, `services/growthMarketingSeo.service.ts`, `platform/vulkan/`, `public/quantum-gpu-engine.js`)**: ML-DSA-signed PQC telemetry, auto-scaling consistent-hash compute mesh, tamper-rollback EvoCrypt OTA, UCB1 self-evolving defense, PID closed-loop optimizer, Anti-Virus/Malware/Ransomware/Scam/Fraud/Dark-Web removal, Identity homoglyph shield, live Core Native OS Firewall WAF, Auto SEO-ASO & Marketing, Sovereign Modules Dashboard (`/dashboard.html`) with Auto-Tips-Help, Investors Data Room (`/investors.html`), and 8 interactive SRE Runbooks (`/runbooks.html`).
+
 ## Quick Start (Requires Node.js >= 22.12 — Zero `npm install` Needed!)
 
 ```bash
-# Run all 24 TDD, SSUOE Native Rust Bridge, Reviewer/11-Target Release, Secret-Leak Audit, HTTP Hardening, Penetration & Red-Team suites
+# Run all 29 TDD, SSUOE + OSHE 55-Module Rust, AST-Mutator, Core OS Antivirus, Pricing/RBAC/Math, Mesh/EvoCrypt, Cyber-WAF, Secret-Leak & Red-Team suites
 npm test
 
 # Run Secret Leak Guard & Independent Audit Agent pre-commit scan

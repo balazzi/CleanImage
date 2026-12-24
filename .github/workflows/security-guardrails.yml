@@ -41,12 +41,13 @@ jobs:
           cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi
           gcc -std=c11 -O2 -Wall -Wextra -Werror -Icrates/ssuoe-ffi-sdk/include crates/ssuoe-ffi-sdk/examples/c_abi_smoke.c -Ltarget/release -lssuoe_ffi_sdk -Wl,-rpath,'$ORIGIN' -o target/release/ssuoe_c_abi_smoke
           ./target/release/ssuoe_c_abi_smoke
+          ./target/release/oshe_cli --chaos --json
           npm run build:ssuoe
 
       - name: Run CleanImage Secret, GitHub Token & PII Leak Guard
         run: bash scripts/audit-hook.sh
 
-      - name: Run All 24 CleanImage + SSUOE TDD, Audit, Penetration & Red-Team Suites
+      - name: Run All 29 CleanImage + SSUOE + OSHE TDD, Audit, Penetration & Red-Team Suites
         run: npm test
 
       - name: Verify NIST PQC & Regulatory Compliance

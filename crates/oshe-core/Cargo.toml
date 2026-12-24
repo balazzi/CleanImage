@@ -1,0 +1,21 @@
+[package]
+name = "oshe-core"
+description = "OMNI-SOVEREIGN HYPER-SUPERVISOR ENGINE (OSHE) — Zero-Dependency Bare-Metal Quantum, PQC, Topological, Physics & Autonomous Ops Core"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "oshe_core"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "oshe_cli"
+path = "src/bin/oshe_cli.rs"
+
+[[bin]]
+name = "oshe_bench"
+path = "src/bin/oshe_bench.rs"
+
+[dependencies]
+# Strictly zero external crates — bare-metal Rust std only.

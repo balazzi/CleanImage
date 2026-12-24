@@ -45,6 +45,32 @@ export { stripeService } from './services/stripe.service.ts';
 export { supabaseService } from './services/supabase.service.ts';
 export { ssuoeBridgeService } from './services/ssuoeBridge.service.ts';
 export { reviewerOnboardingService } from './services/reviewerOnboarding.service.ts';
+export { DETERMINISTIC_PRICING_CATALOG, getCatalogChecksum, resolveAutofilledStripeIds } from './core/pricingCatalog.ts';
+export { quantumAuthRbac, QuantumAuthRbacEngine, computeTotpCode } from './security/quantumAuthRbac.ts';
+export {
+  kyberForwardNtt,
+  kyberInverseNtt,
+  kyberNegacyclicMultiply,
+  simulateQuantumHamiltonianEvolution,
+  computeRenyiEntropySuite,
+  solveReputationRecoveryDynamics,
+  runQuantumPhysicsMathDiagnostics,
+} from './cryptographic/quantumPhysicsMath.ts';
+export { liquidMeshEvoCrypt, LiquidMeshEvoCryptEngine } from './orchestration/liquidMeshEvoCrypt.ts';
+export { dynamicResourceOptimizer, DynamicResourceOptimizer } from './orchestration/dynamicResourceOptimizer.ts';
+export {
+  scanPayloadForCyberThreats,
+  darkWebMonitor,
+  identityShield,
+  nativeOsFirewallWaf,
+} from './security/cyberDefenseSuite.ts';
+export { growthMarketingSeoService, GrowthMarketingSeoService } from './services/growthMarketingSeo.service.ts';
+export { getVulkanGraphicsPosture, VULKAN_QUALITY_PRESETS } from './platform/vulkan/vulkan_pipeline_config.ts';
+export { astMutator, AstMutatorEngine, tokenizeSource, parseStructuralAst } from './security/astMutator.ts';
+export { autonomousOsAntivirus, AutonomousOsAntivirusEngine } from './security/autonomousOsAntivirus.ts';
+export { quantumTelemetryOrchestrator, QuantumTelemetryOrchestrator } from './orchestration/quantumTelemetryOrchestrator.ts';
+export { osheBridgeService, OsheBridgeService } from './services/osheBridge.service.ts';
+export { OsheZeroCopySeqlockBus, OSHE_WGSL_NTT_KERNEL, detectOsheRuntimeTarget } from './platform/web/osheBridge.ts';
 export { createCleanImageServer, startCleanImageServer };
 
 // Auto-launch server when executed directly via `node --experimental-strip-types index.ts`

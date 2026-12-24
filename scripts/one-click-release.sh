@@ -45,7 +45,7 @@ echo "   Mode: ${MODE} | Version: ${RELEASE_VERSION}"
 echo "=============================================================================="
 
 # ------------------------------------------------------------------------------
-# STAGE 1/6: Secret-Leak Guard, 24-Suite QA & NIST PQC Compliance Gate
+# STAGE 1/6: Secret-Leak Guard, 29-Suite QA & NIST PQC Compliance Gate
 # ------------------------------------------------------------------------------
 echo ""
 echo "[1/6] Running SecretLeakGuard, Audit Agent & NIST Compliance Gate..."
@@ -145,8 +145,10 @@ fi
 
 if [[ "${MODE}" == "submit" && -n "${STRIPE_SECRET_KEY:-}" && -n "${CLEANIMAGE_PUBLIC_ORIGIN:-}" ]]; then
   node --experimental-strip-types "${REPO_ROOT}/scripts/release/configure-stripe-webhook.mjs" --apply
+  node --experimental-strip-types "${REPO_ROOT}/scripts/release/provision-stripe-catalog.mjs" --apply
 else
   node --experimental-strip-types "${REPO_ROOT}/scripts/release/configure-stripe-webhook.mjs" --dry-run
+  node --experimental-strip-types "${REPO_ROOT}/scripts/release/provision-stripe-catalog.mjs" --dry-run
 fi
 
 # ------------------------------------------------------------------------------
@@ -167,11 +169,21 @@ const targets = [
   'public/index.html',
   'public/app.js',
   'public/styles.css',
+  'public/enterprise.css',
   'public/legal.html',
+  'public/dashboard.html',
+  'public/dashboard.js',
+  'public/telemetry.html',
+  'public/telemetry.js',
+  'public/investors.html',
+  'public/runbooks.html',
+  'public/quantum-gpu-engine.js',
   'public/manifest.webmanifest',
   'platform/tauri/tauri.conf.json',
   'platform/capacitor/capacitor.config.ts',
+  'supabase/migrations/002_oshe_sovereign_schema.sql',
   'packages/ssuoe-client-sdk/dist/index.js',
+  'dist/stripe-catalog-manifest.json',
   'dist/sbom-cyclonedx-1.5.json',
   'compliance/artifacts/ARTIFACT_INDEX.json',
   'dist-public/_headers',

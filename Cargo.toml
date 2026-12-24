@@ -4,6 +4,7 @@ members = [
     "crates/ssuoe-core",
     "crates/pqc-compliance-cli",
     "crates/ssuoe-ffi-sdk",
+    "crates/oshe-core",
 ]
 
 [workspace.package]

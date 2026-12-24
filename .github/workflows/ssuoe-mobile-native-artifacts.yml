@@ -68,6 +68,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+          components: llvm-tools
       - name: Compile & Package SsuoeFfiSdk.xcframework
         run: |
           chmod +x scripts/build-mobile-ios-xcframework.sh

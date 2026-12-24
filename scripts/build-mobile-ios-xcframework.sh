@@ -38,9 +38,18 @@ lipo -create \
   "${REPO_ROOT}/target/x86_64-apple-ios/release/libssuoe_ffi_sdk.a" \
   -output "${SIM_DIR}/libssuoe_ffi_sdk.a"
 
-# Verify exported C-ABI symbols exist in device archive
+# Verify exported C-ABI symbols exist in device archive using rustc's matching llvm-nm
+# (avoids Apple Xcode nm LLVM-17 vs rustc LLVM-23 bitcode reader mismatch on prebuilt compiler_builtins)
 echo "[IOS-XCFW][INFO] Verifying C-ABI symbols in aarch64-apple-ios staticlib..."
-SYM_DUMP="$(nm -gU "${REPO_ROOT}/target/aarch64-apple-ios/release/libssuoe_ffi_sdk.a")"
+HOST_TRIPLE="$(rustc -vV | awk '/^host:/{print $2}')"
+RUST_LLVM_NM="$(rustc --print sysroot)/lib/rustlib/${HOST_TRIPLE}/bin/llvm-nm"
+if [[ -x "${RUST_LLVM_NM}" ]]; then
+  echo "[IOS-XCFW][INFO] Using Rust sysroot llvm-nm: ${RUST_LLVM_NM}"
+  SYM_DUMP="$("${RUST_LLVM_NM}" -g --defined-only "${REPO_ROOT}/target/aarch64-apple-ios/release/libssuoe_ffi_sdk.a")"
+else
+  echo "[IOS-XCFW][INFO] Falling back to Apple nm -gU (ignoring prebuilt compiler_builtins LLVM bitcode warnings)..."
+  SYM_DUMP="$(nm -gU --no-llvm-bc "${REPO_ROOT}/target/aarch64-apple-ios/release/libssuoe_ffi_sdk.a" 2>/dev/null || nm -gU "${REPO_ROOT}/target/aarch64-apple-ios/release/libssuoe_ffi_sdk.a" 2>/dev/null || true)"
+fi
 for req_sym in \
   "_ssuoe_verify_abi_alignment" \
   "_ssuoe_derive_pubkey_sha256" \

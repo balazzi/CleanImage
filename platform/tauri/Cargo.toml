@@ -6,7 +6,7 @@
 name = "cleanimage-tauri-host"
 version = "1.0.0"
 edition = "2021"
-description = "CleanImageOS hardened Tauri v2 desktop shell linked to SSUOE v4.0 #![no_std] PQC SDK"
+description = "CleanImageOS hardened Tauri v2 desktop shell linked to SSUOE v4.0 #![no_std] PQC SDK & OSHE 55-Module Bare-Metal Hyper-Supervisor"
 license = "PROPRIETARY"
 
 [build-dependencies]
@@ -15,4 +15,6 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 ssuoe-ffi-sdk = { path = "../../crates/ssuoe-ffi-sdk", features = ["serde"] }
+oshe-core = { path = "../../crates/oshe-core" }

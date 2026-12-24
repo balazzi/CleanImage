@@ -1,11 +1,15 @@
 /**
  * CleanImage Desktop Shell (Windows & macOS Electron Hardened Main Process)
  * Enforces contextIsolation: true, sandbox: true, nodeIntegration: false,
- * strict preload bridge, navigation confinement to 127.0.0.1, and popup denial.
+ * strict preload bridge, navigation confinement strictly to 127.0.0.1 or PUBLIC_DIR,
+ * permission request denial, and popup denial.
  */
 'use strict';
 
 const path = require('node:path');
+const { fileURLToPath } = require('node:url');
+
+const PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'public');
 
 function createCleanImageDesktopConfig() {
   return {
@@ -28,26 +32,35 @@ function createCleanImageDesktopConfig() {
       navigateOnDragDrop: false,
     },
     entryUrl: 'http://127.0.0.1:8787',
-    staticFallback: path.join(__dirname, '..', '..', 'public', 'index.html'),
+    staticFallback: path.join(PUBLIC_DIR, 'index.html'),
   };
 }
 
 function isAllowedDesktopUrl(rawUrl) {
   try {
     const parsed = new URL(rawUrl);
-    return (
-      (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')) ||
-      parsed.protocol === 'file:'
-    );
+    if (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')) {
+      return true;
+    }
+    if (parsed.protocol === 'file:') {
+      const targetPath = path.resolve(fileURLToPath(parsed));
+      return targetPath === PUBLIC_DIR || targetPath.startsWith(PUBLIC_DIR + path.sep);
+    }
+    return false;
   } catch {
     return false;
   }
 }
 
 if (typeof process !== 'undefined' && process.versions && process.versions.electron) {
-  const { app, BrowserWindow } = require('electron');
+  const { app, BrowserWindow, session } = require('electron');
   const cfg = createCleanImageDesktopConfig();
   app.whenReady().then(() => {
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, callback, details) => {
+      const originOk = details?.requestingUrl ? isAllowedDesktopUrl(details.requestingUrl) : false;
+      callback(originOk && permission === 'media');
+    });
+
     const win = new BrowserWindow(cfg);
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (event, targetUrl) => {

@@ -96,6 +96,7 @@ cp "${REPO_ROOT}/platform/android/capacitor.config.json" "${DIST_DIR}/release-ma
 cp "${REPO_ROOT}/templates/mobile-capacitor/android/SsuoeKeystorePlugin.kt" "${DIST_DIR}/release-manifests/android/"
 cp "${REPO_ROOT}/platform/tauri/tauri.conf.json" "${DIST_DIR}/release-manifests/tauri/"
 cp "${REPO_ROOT}/platform/tauri/Cargo.toml" "${DIST_DIR}/release-manifests/tauri/"
+cp "${REPO_ROOT}/platform/tauri/build.rs" "${DIST_DIR}/release-manifests/tauri/"
 cp "${REPO_ROOT}/platform/tauri/src/main.rs" "${DIST_DIR}/release-manifests/tauri/"
 cp "${REPO_ROOT}/platform/capacitor/capacitor.config.ts" "${DIST_DIR}/release-manifests/capacitor/"
 

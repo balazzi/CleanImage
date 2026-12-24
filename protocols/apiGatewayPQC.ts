@@ -21,8 +21,20 @@ const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST']);
 
 function computeRouteCost(urlPath: string, method: string): number {
   if (method !== 'POST') return 1;
-  if (urlPath.startsWith('/api/ssuoe/') || urlPath.startsWith('/api/pqc/') || urlPath.startsWith('/api/swarm/')) {
+  if (
+    urlPath.startsWith('/api/ssuoe/') ||
+    urlPath.startsWith('/api/pqc/') ||
+    urlPath.startsWith('/api/swarm/') ||
+    urlPath.startsWith('/api/oshe/')
+  ) {
     return 4;
+  }
+  if (
+    urlPath.startsWith('/api/ast/') ||
+    urlPath.startsWith('/api/antivirus/') ||
+    urlPath.startsWith('/api/cyber/')
+  ) {
+    return 3;
   }
   return 2;
 }
@@ -33,7 +45,7 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
   const method = (req.method ?? 'GET').toUpperCase();
   const rawUrl = req.url ?? '/';
 
-  // 1) Enforced CSP + Companion Security Headers (applied even on error responses)
+  // 1) Enforced CSP + Cross-Origin Isolation (COOP + COEP for SharedArrayBuffer) + Companion Security Headers
   const csp = [
     "default-src 'self'",
     `script-src 'nonce-${nonce}' 'self'`,
@@ -48,7 +60,7 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
     "frame-ancestors 'none'",
   ].join('; ');
 
-  res.setHeader('Vary', 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site');
+  res.setHeader('Vary', 'Origin, Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site');
   res.setHeader('Content-Security-Policy', csp);
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -57,6 +69,7 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
   res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(), microphone=(), payment=(), usb=()');
   res.setHeader('X-CleanImage-PQC-Group', pqcPolicy.preferredGroups[0]);
@@ -85,7 +98,7 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
     return { allowed: false, nonce, reason: 'method_not_allowed' };
   }
 
-  // 4) Adaptive Rate Limiting per client IP (with higher weight for heavy PQC/Swarm routes)
+  // 4) Adaptive Rate Limiting per client IP (with higher weight for heavy PQC/Swarm/OSHE routes)
   const clientIp = req.socket?.remoteAddress || 'unknown';
   const cost = computeRouteCost(rawUrl, method);
   const rl = httpGatewayRateLimiter.consume(clientIp, cost);
@@ -113,19 +126,46 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
     return { allowed: false, nonce, reason: `waf_blocked_${wafVerdict.matchedRuleId ?? 'rule'}` };
   }
 
-  // 6) Fetch Metadata Resource Isolation
+  // 6) Fetch Metadata & Explicit Origin CSRF Isolation
   const fetchSite = req.headers['sec-fetch-site'] as string | undefined;
   const fetchMode = req.headers['sec-fetch-mode'] as string | undefined;
   const fetchDest = req.headers['sec-fetch-dest'] as string | undefined;
   if (
     fetchSite === 'cross-site' &&
     !(fetchMode === 'navigate' && method === 'GET' && fetchDest !== 'object' && fetchDest !== 'embed') &&
-    !(rawUrl.startsWith('/api/stripe/webhook'))
+    !rawUrl.startsWith('/api/stripe/webhook')
   ) {
     res.statusCode = 403;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.end(JSON.stringify({ error: 'Cross-site request blocked by CleanImage Fetch Metadata policy.' }));
     return { allowed: false, nonce, reason: 'cross_site_fetch_metadata_blocked' };
+  }
+
+  if (method === 'POST' && !rawUrl.startsWith('/api/stripe/webhook')) {
+    const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+    if (originHeader) {
+      const hostHeader = String(req.headers.host || '').trim().toLowerCase();
+      const configuredOrigin = (process.env.CLEANIMAGE_PUBLIC_ORIGIN || '').trim().toLowerCase();
+      let originAllowed = false;
+      try {
+        const parsedOrigin = new URL(originHeader);
+        const originHost = parsedOrigin.host.toLowerCase();
+        if (
+          originHost === hostHeader ||
+          (configuredOrigin && parsedOrigin.origin.toLowerCase() === configuredOrigin)
+        ) {
+          originAllowed = true;
+        }
+      } catch {
+        originAllowed = false;
+      }
+      if (!originAllowed) {
+        res.statusCode = 403;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error: 'Cross-origin POST blocked by CleanImage Origin CSRF policy.' }));
+        return { allowed: false, nonce, reason: 'cross_origin_post_blocked' };
+      }
+    }
   }
 
   return { allowed: true, nonce };

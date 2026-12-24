@@ -22,10 +22,13 @@ cd "${REPO_ROOT}"
 echo "[IOS-XCFW][1/4] Adding Apple iOS Rust targets..."
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 
-echo "[IOS-XCFW][2/4] Compiling libssuoe_ffi_sdk.a (--features mobile-ffi) for device & simulators..."
-cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target aarch64-apple-ios
-cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target aarch64-apple-ios-sim
-cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target x86_64-apple-ios
+echo "[IOS-XCFW][2/4] Compiling libssuoe_ffi_sdk.a (--features mobile-ffi, pure Mach-O no-bitcode) for device & simulators..."
+# Disable LLVM bitcode embedding & LTO on staticlib targets so Apple's Xcode nm/ld (older LLVM reader)
+# never rejects newer Rust LLVM bitcode attribute kinds while preserving full O3 Mach-O codegen.
+IOS_RUSTFLAGS="${RUSTFLAGS:-} -C embed-bitcode=no -C lto=off"
+RUSTFLAGS="${IOS_RUSTFLAGS}" cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target aarch64-apple-ios
+RUSTFLAGS="${IOS_RUSTFLAGS}" cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target aarch64-apple-ios-sim
+RUSTFLAGS="${IOS_RUSTFLAGS}" cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi --target x86_64-apple-ios
 
 echo "[IOS-XCFW][3/4] Creating universal simulator static library via lipo..."
 SIM_DIR="${OUT_DIR}/sim-universal"
@@ -48,6 +51,7 @@ for req_sym in \
     exit 12
   fi
 done
+echo "[IOS-XCFW][PASS] Verified all 4 required C-ABI symbols in aarch64-apple-ios Mach-O staticlib."
 
 echo "[IOS-XCFW][INFO] Host: $(uname -m) | Xcode: $(xcode-select -p 2>/dev/null || echo unknown)"
 echo "[IOS-XCFW][4/4] Packaging SsuoeFfiSdk.xcframework..."

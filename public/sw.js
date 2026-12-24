@@ -1,14 +1,29 @@
-/* CleanImageOS Zero-Dependency Offline-Resilient Service Worker */
-const CACHE_NAME = 'cleanimage-os-v1';
+/* CleanImageOS v4.0 Zero-Dependency Offline-Resilient Service Worker
+ * Uses Network-First for HTML navigations so fresh per-request CSP nonces are always
+ * served online, and Stale-While-Revalidate for static JS/CSS/8K visual assets.
+ */
+const CACHE_NAME = 'cleanimage-os-v4';
 const CORE_ASSETS = [
   '/',
   '/styles.css',
+  '/enterprise.css',
   '/app.js',
+  '/quantum-gpu-engine.js',
+  '/dashboard.html',
+  '/dashboard.js',
+  '/telemetry.html',
+  '/telemetry.js',
+  '/investors.html',
+  '/investors.js',
+  '/runbooks.html',
+  '/runbooks.js',
   '/legal.html',
   '/manifest.webmanifest',
   '/assets/cleanimage_os_wallpaper.jpg',
   '/assets/quantum_fortress_core.jpg',
   '/assets/reputation_shield_emblem.jpg',
+  '/assets/vulkan_quantum_mesh_8k.jpg',
+  '/assets/cyber_fortress_waf_8k.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,7 +42,27 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname === '/metrics') return;
+
+  const isHtmlNav =
+    event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
+
+  if (isHtmlNav) {
+    // Network-First for HTML pages guarantees fresh per-request CSP nonces while online
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request)),
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

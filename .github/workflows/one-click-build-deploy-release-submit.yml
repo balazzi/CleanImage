@@ -130,7 +130,7 @@ jobs:
           if [[ -f target/release/oshe_cli.exe ]]; then cp target/release/oshe_cli.exe release-windows/; fi
           if [[ -f target/release/oshe_bench.exe ]]; then cp target/release/oshe_bench.exe release-windows/; fi
           cp platform/windows/electron-main.cjs platform/windows/electron-preload.cjs release-windows/electron/
-          cp platform/tauri/tauri.conf.json platform/tauri/Cargo.toml platform/tauri/src/main.rs release-windows/tauri/
+          cp platform/tauri/tauri.conf.json platform/tauri/Cargo.toml platform/tauri/build.rs platform/tauri/src/main.rs release-windows/tauri/
           sha256sum release-windows/*.exe release-windows/*.dll > release-windows/SHA256SUMS.txt
 
       - name: Upload Windows Desktop Artifacts

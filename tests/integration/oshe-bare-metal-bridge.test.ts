@@ -76,20 +76,62 @@ export async function runOsheBareMetalBridgeIntegrationTest(): Promise<void> {
   assert.ok(sql.includes('sovereign_licenses'));
   assert.ok(sql.includes('sovereign_ip_vault'));
 
-  // 6. Live HTTP Endpoints (/api/oshe/{status,cycle,chaos,bench})
+  // 6. Verify Tauri v2 OSHE IPC + build.rs, Electron file: URL Confinement & Cloudflare Worker Hardening
+  const tauriBuildRs = path.join(process.cwd(), 'platform', 'tauri', 'build.rs');
+  assert.ok(fs.existsSync(tauriBuildRs), 'platform/tauri/build.rs must exist for Tauri v2 builds');
+  const tauriMainRs = fs.readFileSync(path.join(process.cwd(), 'platform', 'tauri', 'src', 'main.rs'), 'utf8');
+  assert.ok(tauriMainRs.includes('oshe_execute_autonomous_cycle'), 'Tauri must expose oshe_execute_autonomous_cycle');
+  assert.ok(tauriMainRs.includes('#![forbid(unsafe_code)]'), 'Tauri host must forbid unsafe code');
+
+  const workerSrc = fs.readFileSync(path.join(process.cwd(), 'edge', 'ssuoe-telemetry-sink', 'src', 'index.ts'), 'utf8');
+  assert.ok(workerSrc.includes('timingSafeEqualStr'), 'Cloudflare Worker must use constant-time owner token comparison');
+  assert.ok(workerSrc.includes('verifyStripeWebhookSig'), 'Cloudflare Worker must enforce Stripe HMAC-SHA256 replay checks');
+
+  const { createRequire } = await import('node:module');
+  const req = createRequire(import.meta.url);
+  const { isAllowedDesktopUrl } = req('../../platform/windows/electron-main.cjs') as {
+    isAllowedDesktopUrl: (u: string) => boolean;
+  };
+  assert.equal(isAllowedDesktopUrl('file:///etc/passwd'), false, 'Electron must block arbitrary file: URLs outside public/');
+  assert.equal(
+    isAllowedDesktopUrl(`file://${path.join(process.cwd(), 'public', 'index.html')}`),
+    true,
+    'Electron must allow bundled public/index.html fallback',
+  );
+
+  // 7. Live HTTP Endpoints (/api/oshe/*, /api/health, /api/stripe/catalog, COEP & Cross-Origin POST CSRF block)
   const { server, port } = await startCleanImageServer(0, '127.0.0.1');
   try {
     const base = `http://127.0.0.1:${port}`;
-    const [rStatus, rCycle, rChaos, rBench] = await Promise.all([
+    const [rStatus, rCycle, rChaos, rBench, rHealth, rCatalog, rCsrf] = await Promise.all([
       fetch(`${base}/api/oshe/status`),
       fetch(`${base}/api/oshe/cycle`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
       fetch(`${base}/api/oshe/chaos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
       fetch(`${base}/api/oshe/bench`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+      fetch(`${base}/api/health`),
+      fetch(`${base}/api/stripe/catalog`),
+      fetch(`${base}/api/oshe/cycle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://evil-attacker.example' },
+        body: '{}',
+      }),
     ]);
     assert.equal(rStatus.status, 200);
     assert.equal(rCycle.status, 200);
     assert.equal(rChaos.status, 200);
     assert.equal(rBench.status, 200);
+    assert.equal(rHealth.status, 200);
+    assert.equal(rCatalog.status, 200);
+    assert.equal(rCsrf.status, 403, 'Foreign Origin header on POST must be blocked with 403');
+    assert.equal(
+      rHealth.headers.get('cross-origin-embedder-policy'),
+      'require-corp',
+      'COEP: require-corp header must be enforced for browser SharedArrayBuffer isolation',
+    );
+
+    const healthJson = (await rHealth.json()) as { status: string; osheModules: number };
+    assert.equal(healthJson.status, 'ok');
+    assert.equal(healthJson.osheModules, 55);
 
     const statusJson = (await rStatus.json()) as { totalModules: number; nativeCliAvailable: boolean };
     assert.equal(statusJson.totalModules, 55);

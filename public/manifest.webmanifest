@@ -1,7 +1,7 @@
 {
   "name": "CleanImage — AI-Quantum Reputation OS",
   "short_name": "CleanImage",
-  "description": "Zero-Dependency AI-Quantum Reputation Management, Public Image Defense & Post-Quantum Cryptographic Fortress.",
+  "description": "Zero-Dependency AI-Quantum Reputation Management, OSHE 55-Module Bare-Metal Rust Hyper-Supervisor & Post-Quantum Cryptographic Fortress.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -14,6 +14,32 @@
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Modules Dashboard",
+      "short_name": "Dashboard",
+      "url": "/dashboard.html",
+      "description": "4K/8K WebGPU Quantum Fortress, Pricing, RBAC/MFA, Mesh, Cyber WAF & AST-Mutator"
+    },
+    {
+      "name": "Quantum Telemetry & OSHE",
+      "short_name": "Telemetry",
+      "url": "/telemetry.html",
+      "description": "55-Module Bare-Metal Rust OSHE, 60FPS Topological Manifold & Core OS Antivirus"
+    },
+    {
+      "name": "Investors Data Room",
+      "short_name": "Investors",
+      "url": "/investors.html",
+      "description": "Unit Economics, PQC Moat & Multi-Niche Strategy"
+    },
+    {
+      "name": "SRE & Security Runbooks",
+      "short_name": "Runbooks",
+      "url": "/runbooks.html",
+      "description": "Incident Response, Cold-Root PQC Ceremonies & Store Release Playbooks"
     }
   ]
 }

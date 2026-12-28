@@ -345,8 +345,10 @@ jobs:
           tar -czf release-out/cleanimage-windows-desktop.tar.gz -C release-bundle/cleanimage-windows-desktop .
           tar -czf release-out/cleanimage-macos-and-ios.tar.gz -C release-bundle/cleanimage-macos-and-ios .
           tar -czf release-out/cleanimage-android-capacitor.tar.gz -C release-bundle/cleanimage-android-capacitor .
-          cp release-bundle/cleanimage-pwa-and-manifests/dist/RELEASE_MANIFEST.json release-out/
-          cp release-bundle/cleanimage-pwa-and-manifests/dist/sbom-cyclonedx-1.5.json release-out/
+          MANIFEST_PATH="$(find release-bundle/cleanimage-pwa-and-manifests -name 'RELEASE_MANIFEST.json' -print -quit)"
+          SBOM_PATH="$(find release-bundle/cleanimage-pwa-and-manifests -name 'sbom-cyclonedx-1.5.json' -print -quit)"
+          if [[ -n "${MANIFEST_PATH}" ]]; then cp "${MANIFEST_PATH}" release-out/RELEASE_MANIFEST.json; fi
+          if [[ -n "${SBOM_PATH}" ]]; then cp "${SBOM_PATH}" release-out/sbom-cyclonedx-1.5.json; fi
           (cd release-out && sha256sum *.tar.gz RELEASE_MANIFEST.json sbom-cyclonedx-1.5.json > SHA256SUMS.txt)
           cat release-out/SHA256SUMS.txt
 

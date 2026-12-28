@@ -302,7 +302,7 @@ jobs:
             bash scripts/release/deploy-supabase.sh --dry-run
           fi
 
-      - name: Stripe Webhook Provisioning & HMAC-SHA256 Verification
+      - name: Stripe Webhook & 6-Tier Catalog Provisioning + HMAC-SHA256 Verification
         if: ${{ inputs.sync_stripe_webhook != false }}
         shell: bash
         env:
@@ -311,8 +311,10 @@ jobs:
         run: |
           if [[ "${{ inputs.submit_live }}" == "true" && -n "${STRIPE_SECRET_KEY:-}" && -n "${CLEANIMAGE_PUBLIC_ORIGIN:-}" ]]; then
             node --experimental-strip-types scripts/release/configure-stripe-webhook.mjs --apply
+            node --experimental-strip-types scripts/release/provision-stripe-catalog.mjs --apply
           else
             node --experimental-strip-types scripts/release/configure-stripe-webhook.mjs --dry-run
+            node --experimental-strip-types scripts/release/provision-stripe-catalog.mjs --dry-run
           fi
 
   # ============================================================================
@@ -354,8 +356,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.security-pqc-and-pwa.outputs.version }}
+          REPO: ${{ github.repository }}
         run: |
           gh release create "${TAG}" release-out/* \
-            --title "CleanImage + SSUOE v4.0 (${TAG})" \
-            --notes "Automated 11-Target One-Click Build, Deploy, Release & Submit bundle (Windows, macOS, iOS XCFramework, Android JNI, Tauri v2, Capacitor 6, PWA, Cloudflare, Supabase RLS, Stripe Webhooks) sealed with NIST FIPS 204 ML-DSA-87." \
-            --draft=false || gh release upload "${TAG}" release-out/* --clobber
+            --repo "${REPO}" \
+            --title "CleanImage + SSUOE v4.0 + OSHE (${TAG})" \
+            --notes "Automated 11-Target One-Click Build, Deploy, Release & Submit bundle (Windows x86_64, macOS, iOS SsuoeFfiSdk.xcframework, Android JNI arm64/armv7/x86_64, Tauri v2, Capacitor 6, PWA Dual-Build, Cloudflare, Supabase RLS, Stripe Webhooks & 6-Tier Catalog, 55-Module Bare-Metal Rust OSHE) sealed with NIST FIPS 204 ML-DSA-87." \
+            --draft=false || gh release upload "${TAG}" release-out/* --repo "${REPO}" --clobber

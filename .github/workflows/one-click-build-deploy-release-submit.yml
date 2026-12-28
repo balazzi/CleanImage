@@ -76,15 +76,19 @@ jobs:
             echo "version=${{ inputs.release_version || 'v1.0.0' }}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run SSUOE v4.0 7-Stage Master Preflight Gate
-        shell: bash
-        run: npm run preflight
-
       - name: Run Master One-Click Release Dry-Run (All 11 Targets + ML-DSA-87 Seal)
         shell: bash
         run: |
           chmod +x scripts/*.sh scripts/release/*.sh
-          bash scripts/one-click-release.sh --dry-run --skip-tests --version="${{ steps.meta.outputs.version }}"
+          bash scripts/one-click-release.sh --dry-run --version="${{ steps.meta.outputs.version }}"
+          cp dist/RELEASE_MANIFEST.json /tmp/cleanimage-release-manifest.json
+
+      - name: Run SSUOE v4.0 7-Stage Master Preflight Gate
+        shell: bash
+        run: |
+          npm run preflight
+          cp /tmp/cleanimage-release-manifest.json dist/RELEASE_MANIFEST.json
+          ls -lh dist/RELEASE_MANIFEST.json dist/RELEASE_INTEGRITY.json dist/sbom-cyclonedx-1.5.json
 
       - name: Upload Web/PWA, SBOM & ML-DSA-87 Release Manifest
         uses: actions/upload-artifact@v4

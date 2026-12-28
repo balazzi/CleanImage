@@ -9,12 +9,15 @@
   const gpuCanvas = document.getElementById('telemetry-gpu-canvas');
   const manifoldCanvas = document.getElementById('oshe-manifold-canvas');
   const gpuCtrl =
-    window.CleanImageQuantumGpu && gpuCanvas
-      ? window.CleanImageQuantumGpu.mount(gpuCanvas, {
+    window.CleanImageQuantumGPU && gpuCanvas
+      ? window.CleanImageQuantumGPU.mount(gpuCanvas, {
           preset: '4K-High',
-          onStatus: (st) => {
+          authority: 0.96,
+          threat: 0.14,
+          mesh: 0.88,
+          onReady: (info) => {
             const el = document.getElementById('tel-gpu-backend');
-            if (el) el.textContent = `${st.backend} · ${st.preset} (${st.width}×${st.height})`;
+            if (el) el.textContent = `${info.backend} · ${info.preset} (${info.renderWidth}×${info.renderHeight})`;
           },
         })
       : null;
@@ -34,8 +37,14 @@
       headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
       ...opts,
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    if (!res.ok) throw new Error(data.error || data.reason || `HTTP ${res.status}`);
     return data;
   }
 
@@ -179,7 +188,8 @@
     setText('kpi-oshe-modules', `${cycle.activeModulesCount || statusObj?.totalModules || 55} Active`);
     setText('kpi-oshe-mlwe', `${cycle.mlweSignatureNorm}`);
     setText('kpi-oshe-energy', `${Number(cycle.groundStateEnergy).toFixed(4)}`);
-    setText('kpi-oshe-fluid', `${cycle.trafficRegime} (Re ${Number(cycle.reynoldsNumber).toFixed(0)})`);
+    const shortRegime = String(cycle.trafficRegime || 'LAMINAR').split('_')[0];
+    setText('kpi-oshe-fluid', `${shortRegime} (Re ${Number(cycle.reynoldsNumber).toFixed(0)})`);
     setText('badge-oshe-watchdog', `WATCHDOG: ${cycle.watchdogState}`);
 
     const out = document.getElementById('out-oshe');

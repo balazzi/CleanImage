@@ -150,8 +150,18 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
       try {
         const parsedOrigin = new URL(originHeader);
         const originHost = parsedOrigin.host.toLowerCase();
+        const isLoopback = (h: string) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+        const hostNamePart = hostHeader.replace(/:\d+$/, '');
+        const hostPortPart = hostHeader.includes(':') ? hostHeader.split(':').pop() || '' : '';
+        const originPortPart = parsedOrigin.port || (parsedOrigin.protocol === 'https:' ? '443' : '80');
+        const loopbackMatch =
+          isLoopback(parsedOrigin.hostname.toLowerCase()) &&
+          isLoopback(hostNamePart) &&
+          (!hostPortPart || hostPortPart === originPortPart);
+
         if (
           originHost === hostHeader ||
+          loopbackMatch ||
           (configuredOrigin && parsedOrigin.origin.toLowerCase() === configuredOrigin)
         ) {
           originAllowed = true;

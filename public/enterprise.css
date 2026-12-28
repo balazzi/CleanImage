@@ -172,8 +172,9 @@
 }
 
 .kpi-box strong {
-  font-size: 1.28rem;
+  font-size: clamp(1.02rem, 1.35vw, 1.24rem);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   color: #ffffff;
 }
 

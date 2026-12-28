@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CleanImage v1.1 Multi-Tenant Sovereign Client Portal — Per-Tenant Lattice Ring-Salt Isolation, Custom Domain DNS/TLS 1.3 PQC Verification &amp; SSRF-Protected HMAC-SHA256 Reputation Alert Webhooks.">
+  <title>CleanImage v1.1 · Multi-Tenant Sovereign Client Portal</title>
+  <link rel="icon" type="image/jpeg" href="/assets/reputation_shield_emblem.jpg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/enterprise.css">
+</head>
+<body>
+  <a href="#portal-main" class="skip-link visually-hidden">Skip to Sovereign Client Portal</a>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="portal-shell">
+    <nav class="portal-nav" aria-label="CleanImage Enterprise Navigation">
+      <a href="/" class="portal-brand">
+        <img src="/assets/reputation_shield_emblem.jpg" alt="CleanImage Shield" width="40" height="40">
+        <div>
+          <span class="legal-kicker">CLEANIMAGE v1.1 · MULTI-TENANT FRANCHISE</span>
+          <strong>Sovereign Client Portal &amp; DNS / Alert Webhooks</strong>
+        </div>
+      </a>
+      <div class="portal-nav-links">
+        <a href="/" class="portal-nav-link">📱 CleanImageOS</a>
+        <a href="/dashboard.html" class="portal-nav-link">⚡ Modules Dashboard</a>
+        <a href="/telemetry.html" class="portal-nav-link">📡 Telemetry</a>
+        <a href="/portal.html" class="portal-nav-link is-current" aria-current="page">🏢 Client Portal</a>
+        <a href="/investors.html" class="portal-nav-link">📈 Investors</a>
+        <a href="/runbooks.html" class="portal-nav-link">📘 Runbooks</a>
+        <a href="/legal.html" class="portal-nav-link">⚖️ Legal &amp; Privacy</a>
+      </div>
+    </nav>
+
+    <main id="portal-main" tabindex="-1">
+      <section class="kpi-strip" aria-label="Multi-Tenant Isolation Telemetry">
+        <div class="kpi-box">
+          <span>Active Isolated Tenants</span>
+          <strong id="kpi-portal-tenants">2 Workspaces</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Cross-Tenant Leakage</span>
+          <strong id="kpi-portal-isolation">0 Collisions</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Custom Domain TLS Profile</span>
+          <strong>TLS 1.3 + ML-KEM</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Registered Alert Webhooks</span>
+          <strong id="kpi-portal-webhooks">0 Active</strong>
+        </div>
+      </section>
+
+      <section class="modules-grid" aria-label="Multi-Tenant Provisioning, DNS & Webhook Controls">
+        <!-- 1. PROVISION ISOLATED TENANT -->
+        <article class="module-card">
+          <div class="module-head">
+            <div class="module-head-left">
+              <h2>1. Provision Sovereign Tenant Workspace</h2>
+            </div>
+            <span class="status-tag tag-ok">PER-TENANT RING SALT</span>
+          </div>
+          <p class="module-sub">Create a strictly isolated client tenant with a unique SHA3-256 lattice ring salt, rate quota, and custom domain DNS records.</p>
+          <div class="field-row">
+            <div class="field-col">
+              <label for="pt-org">Organization Name</label>
+              <input id="pt-org" type="text" value="Summit Orthopedic Partners">
+            </div>
+            <div class="field-col">
+              <label for="pt-domain">Custom Domain (Optional)</label>
+              <input id="pt-domain" type="text" value="shield.summitortho.example">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-col">
+              <label for="pt-niche">Industry Niche</label>
+              <select id="pt-niche">
+                <option value="medical_practices">Medical Practices</option>
+                <option value="restaurants">Restaurants &amp; Hospitality</option>
+                <option value="corporations">Corporations</option>
+                <option value="sports_personalities">Sports Personalities</option>
+                <option value="government_officials">Government Officials</option>
+                <option value="b2b">B2B SaaS</option>
+              </select>
+            </div>
+            <div class="field-col">
+              <label for="pt-tier">Pricing Tier</label>
+              <select id="pt-tier">
+                <option value="enterprise">Enterprise ($899/mo)</option>
+                <option value="executive">Executive ($299/mo)</option>
+                <option value="vip">VIP ($2,499/mo)</option>
+                <option value="sovereign_gov">Sovereign Gov ($7,500/mo)</option>
+              </select>
+            </div>
+          </div>
+          <div class="shortcut-row">
+            <button type="button" class="btn-primary" id="btn-pt-provision">🏢 Provision Isolated Tenant</button>
+            <button type="button" class="btn-secondary" id="btn-pt-verify-dns">🌐 Verify Custom Domain DNS</button>
+          </div>
+          <pre class="mono-box" id="out-pt-tenant">Loading provisioned sovereign tenants…</pre>
+        </article>
+
+        <!-- 2. LIVE REPUTATION ALERT WEBHOOKS (HMAC-SHA256 + SSRF GUARD) -->
+        <article class="module-card">
+          <div class="module-head">
+            <div class="module-head-left">
+              <h2>2. Live Reputation Alert Webhooks (HMAC-SHA256 + SSRF Guard)</h2>
+            </div>
+            <span class="status-tag tag-ok">HTTPS + SSRF BLOCKED</span>
+          </div>
+          <p class="module-sub">Connect Slack, Microsoft Teams, PagerDuty, or custom HTTPS endpoints. Private, loopback, and cloud metadata URLs are strictly blocked.</p>
+          <div class="field-row">
+            <div class="field-col">
+              <label for="wh-tenant">Target Tenant</label>
+              <select id="wh-tenant"></select>
+            </div>
+            <div class="field-col">
+              <label for="wh-channel">Alert Channel</label>
+              <select id="wh-channel">
+                <option value="slack">Slack Incoming Webhook</option>
+                <option value="teams">Microsoft Teams</option>
+                <option value="pagerduty">PagerDuty Events v2</option>
+                <option value="generic_hmac">Generic HMAC-SHA256</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-col">
+              <label for="wh-url">HTTPS Webhook Endpoint URL</label>
+              <input id="wh-url" type="url" value="https://hooks.example.com/services/cleanimage/alerts">
+            </div>
+          </div>
+          <div class="shortcut-row">
+            <button type="button" class="btn-primary" id="btn-wh-register">🔔 Register HTTPS Webhook</button>
+            <button type="button" class="btn-secondary" id="btn-wh-test">⚡ Send Signed Test Alert</button>
+            <button type="button" class="btn-ghost" id="btn-wh-ssrf">🛡️ Test SSRF Block (169.254.169.254)</button>
+          </div>
+          <pre class="mono-box" id="out-pt-webhook">Register an HTTPS webhook endpoint or test our built-in SSRF metadata firewall.</pre>
+        </article>
+
+        <!-- 3. STORE SUBMISSION PACKET STATUS -->
+        <article class="module-card is-wide">
+          <div class="module-head">
+            <div class="module-head-left">
+              <h2>3. Apple App Store &amp; Google Play v1.0.0 Submission Packet</h2>
+            </div>
+            <span class="status-tag tag-ok">RELEASE v1.0.0 LIVE</span>
+          </div>
+          <p class="module-sub">Machine-verified App Store Connect (30/30/100 limits, PrivacyInfo.xcprivacy, Guideline 5.1.1(v)) &amp; Google Play Data Safety metadata linked to GitHub Release v1.0.0.</p>
+          <pre class="mono-box" id="out-store-packet">Loading store submission metadata…</pre>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script nonce="{{CSP_NONCE}}" defer src="/portal.js"></script>
+</body>
+</html>

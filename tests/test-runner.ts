@@ -19,6 +19,7 @@ import { runMeshEvoCryptOptimizerIntegrationTest } from './integration/mesh-evoc
 import { runCyberWafGrowthVulkanIntegrationTest } from './integration/cyber-waf-growth-vulkan.test.ts';
 import { runAstTelemetryAntivirusIntegrationTest } from './integration/ast-telemetry-antivirus.test.ts';
 import { runOsheBareMetalBridgeIntegrationTest } from './integration/oshe-bare-metal-bridge.test.ts';
+import { runV11MultiTenantStorePenChaosTest } from './integration/v11-multitenant-store-pen-chaos.test.ts';
 import { runAuditAgentTest } from './audit/audit.agent.test.ts';
 import { runComplianceVerificationTest } from './audit/compliance.verification.test.ts';
 import { runCryptographicIntegrityTest } from './audit/cryptographic.integrity.test.ts';
@@ -56,6 +57,7 @@ const ALL_TESTS: readonly TestCase[] = [
   { suite: 'integration', name: 'integration/cyber-defense-darkweb-identity-os-waf-seo-vulkan', fn: runCyberWafGrowthVulkanIntegrationTest },
   { suite: 'integration', name: 'integration/ast-mutator-telemetry-orchestrator-core-os-antivirus', fn: runAstTelemetryAntivirusIntegrationTest },
   { suite: 'integration', name: 'integration/oshe-v4-55-module-bare-metal-rust-chaos-seqlock', fn: runOsheBareMetalBridgeIntegrationTest },
+  { suite: 'integration', name: 'integration/v11-multitenant-dns-ssrf-webhooks-store-pen-chaos', fn: runV11MultiTenantStorePenChaosTest },
   { suite: 'audit', name: 'audit/independent-audit-agent (content + full codebase scan)', fn: runAuditAgentTest },
   { suite: 'audit', name: 'audit/compliance + live HTTP security headers', fn: runComplianceVerificationTest },
   { suite: 'audit', name: 'audit/cryptographic-integrity + SIEM ledger', fn: runCryptographicIntegrityTest },

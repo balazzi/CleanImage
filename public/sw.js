@@ -13,6 +13,8 @@ const CORE_ASSETS = [
   '/dashboard.js',
   '/telemetry.html',
   '/telemetry.js',
+  '/portal.html',
+  '/portal.js',
   '/investors.html',
   '/investors.js',
   '/runbooks.html',

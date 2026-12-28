@@ -29,7 +29,7 @@
 ## Quick Start (Requires Node.js >= 22.12 — Zero `npm install` Needed!)
 
 ```bash
-# Run all 29 TDD, SSUOE + OSHE 55-Module Rust, AST-Mutator, Core OS Antivirus, Pricing/RBAC/Math, Mesh/EvoCrypt, Cyber-WAF, Secret-Leak & Red-Team suites
+# Run all 30 TDD, SSUOE + OSHE 55-Module Rust, v1.1 Multi-Tenant/Webhooks, AST-Mutator, Core OS Antivirus, Pricing/RBAC/Math, Mesh/EvoCrypt, Cyber-WAF, Secret-Leak & Red-Team suites
 npm test
 
 # Run Secret Leak Guard & Independent Audit Agent pre-commit scan

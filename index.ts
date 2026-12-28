@@ -71,6 +71,11 @@ export { autonomousOsAntivirus, AutonomousOsAntivirusEngine } from './security/a
 export { quantumTelemetryOrchestrator, QuantumTelemetryOrchestrator } from './orchestration/quantumTelemetryOrchestrator.ts';
 export { osheBridgeService, OsheBridgeService } from './services/osheBridge.service.ts';
 export { OsheZeroCopySeqlockBus, OSHE_WGSL_NTT_KERNEL, detectOsheRuntimeTarget } from './platform/web/osheBridge.ts';
+export {
+  multiTenantPortalService,
+  MultiTenantPortalService,
+  validateWebhookUrlSafe,
+} from './services/multiTenantPortal.service.ts';
 export { createCleanImageServer, startCleanImageServer };
 
 // Auto-launch server when executed directly via `node --experimental-strip-types index.ts`

@@ -1,0 +1,54 @@
+{
+  "schema": "cleanimage.store-submission-packet/1.0",
+  "releaseVersion": "1.0.0",
+  "bundleId": "com.cleanimage.os",
+  "appleAppStore": {
+    "appName": "CleanImage: AI Reputation OS",
+    "subtitle": "PQC Brand & Image Protection",
+    "keywords": "reputation,brand,reviews,privacy,security,ai,shield,monitor,business,executive,pqc,defense",
+    "primaryCategory": "Business",
+    "secondaryCategory": "Utilities",
+    "ageRating": "4+",
+    "privacyManifest": "platform/ios/PrivacyInfo.xcprivacy",
+    "nsPrivacyTracking": false,
+    "accountDeletionCompliant511v": true,
+    "accountDeletionEndpoint": "/api/account/delete",
+    "dataExportEndpoint": "/api/account/export",
+    "reviewerDemoEntry": "/?reviewer=1",
+    "exportCompliance": {
+      "usesEncryption": true,
+      "standardAlgorithmsOnly": true,
+      "exemptionBasis": "Standard TLS 1.3 + NIST FIPS 203/204/205 authentication & data integrity"
+    },
+    "nativeArtifact": "cleanimage-macos-and-ios.tar.gz -> SsuoeFfiSdk.xcframework"
+  },
+  "googlePlayStore": {
+    "appTitle": "CleanImage: AI Reputation OS",
+    "shortDescription": "AI-Quantum reputation protection, review defense, and PQC brand security.",
+    "category": "Business",
+    "contentRating": "Everyone",
+    "networkSecurityConfig": "platform/android/network_security_config.xml",
+    "cleartextTrafficPermitted": false,
+    "dataSafety": {
+      "collectsThirdPartyAdvertisingData": false,
+      "sharesDataWithThirdParties": false,
+      "dataEncryptedInTransit": true,
+      "userCanRequestAccountDeletion": true,
+      "independentSecurityAuditPassed": true
+    },
+    "nativeArtifacts": "cleanimage-android-capacitor.tar.gz -> jniLibs/{arm64-v8a,armeabi-v7a,x86_64}/libssuoe_ffi_sdk.so"
+  },
+  "pricingSkus": [
+    { "tierId": "free_review", "usdMonthly": 0, "appleSku": "com.cleanimage.os.review.free", "googleSku": "cleanimage_review_free" },
+    { "tierId": "starter", "usdMonthly": 99, "appleSku": "com.cleanimage.os.starter.monthly", "googleSku": "cleanimage_starter_monthly" },
+    { "tierId": "executive", "usdMonthly": 299, "appleSku": "com.cleanimage.os.executive.monthly", "googleSku": "cleanimage_executive_monthly" },
+    { "tierId": "enterprise", "usdMonthly": 899, "appleSku": "com.cleanimage.os.enterprise.monthly", "googleSku": "cleanimage_enterprise_monthly" },
+    { "tierId": "vip", "usdMonthly": 2499, "appleSku": "com.cleanimage.os.vip.monthly", "googleSku": "cleanimage_vip_monthly" },
+    { "tierId": "sovereign_gov", "usdMonthly": 7500, "appleSku": "com.cleanimage.os.sovereign.monthly", "googleSku": "cleanimage_sovereign_monthly" }
+  ],
+  "mandatoryWebUrls": {
+    "privacyPolicy": "/legal.html#privacy",
+    "termsOfService": "/legal.html#terms",
+    "supportAndDeletion": "/legal.html#account-deletion"
+  }
+}

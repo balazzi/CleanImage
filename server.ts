@@ -63,6 +63,7 @@ import { astMutator } from './security/astMutator.ts';
 import { autonomousOsAntivirus, type DynamicAvRule } from './security/autonomousOsAntivirus.ts';
 import { quantumTelemetryOrchestrator } from './orchestration/quantumTelemetryOrchestrator.ts';
 import { osheBridgeService } from './services/osheBridge.service.ts';
+import { multiTenantPortalService } from './services/multiTenantPortal.service.ts';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
@@ -988,6 +989,63 @@ export function createCleanImageServer(): http.Server {
 
       if (method === 'POST' && pathname === '/api/oshe/bench') {
         return sendJson(res, 200, osheBridgeService.runMicroBenchmark());
+      }
+
+      // === v1.1 MULTI-TENANT CLIENT PORTAL, CUSTOM DOMAIN DNS & LIVE ALERT WEBHOOKS ===
+      if (method === 'GET' && pathname === '/api/v1.1/tenants') {
+        return sendJson(res, 200, multiTenantPortalService.getPortalOverview());
+      }
+
+      if (method === 'POST' && pathname === '/api/v1.1/tenants/provision') {
+        const body = await readJsonBody(req);
+        const ws = multiTenantPortalService.provisionTenant({
+          organizationName: sanitizeUserInput(String(body.organizationName || 'Sovereign Enterprise'), 80),
+          niche: (body.niche ? String(body.niche) : 'corporations') as NicheCategory,
+          tierId: (body.tierId ? String(body.tierId) : 'enterprise') as ExtendedTierId,
+          customDomain: body.customDomain ? String(body.customDomain) : undefined,
+        });
+        return sendJson(res, 201, ws);
+      }
+
+      if (method === 'POST' && pathname === '/api/v1.1/tenants/domain/verify') {
+        const body = await readJsonBody(req);
+        const out = multiTenantPortalService.verifyCustomDomain({
+          tenantId: sanitizeUserInput(String(body.tenantId || ''), 48),
+          customDomain: body.customDomain ? String(body.customDomain) : undefined,
+          providedTxtValue: body.providedTxtValue ? String(body.providedTxtValue) : undefined,
+        });
+        return sendJson(res, out.verified ? 200 : 400, out);
+      }
+
+      if (method === 'POST' && pathname === '/api/v1.1/alerts/webhooks/register') {
+        const body = await readJsonBody(req);
+        const rawChan = String(body.channel || 'generic_hmac');
+        const channel =
+          rawChan === 'slack' || rawChan === 'teams' || rawChan === 'pagerduty' ? rawChan : 'generic_hmac';
+        const out = multiTenantPortalService.registerAlertWebhook({
+          tenantId: sanitizeUserInput(String(body.tenantId || ''), 48),
+          channel,
+          url: String(body.url || ''),
+        });
+        return sendJson(res, out.registered ? 201 : 400, out);
+      }
+
+      if (method === 'POST' && pathname === '/api/v1.1/alerts/webhooks/test') {
+        const body = await readJsonBody(req);
+        const rawSev = String(body.severity || 'high');
+        const severity = rawSev === 'critical' || rawSev === 'medium' || rawSev === 'low' ? rawSev : 'high';
+        const out = multiTenantPortalService.dispatchTestAlert({
+          webhookId: sanitizeUserInput(String(body.webhookId || ''), 48),
+          severity,
+          summary: body.summary ? String(body.summary) : undefined,
+        });
+        return sendJson(res, out.status === 'delivered' ? 200 : 400, out);
+      }
+
+      if (method === 'GET' && pathname === '/api/store/submission-packet') {
+        const metaPath = path.join(ROOT_DIR, 'compliance', 'artifacts', 'store-submission-metadata.json');
+        const meta = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : { error: 'missing' };
+        return sendJson(res, 200, meta);
       }
 
       // === STATIC CleanImageOS FILES ===

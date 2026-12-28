@@ -45,27 +45,27 @@ echo "   Mode: ${MODE} | Version: ${RELEASE_VERSION}"
 echo "=============================================================================="
 
 # ------------------------------------------------------------------------------
-# STAGE 1/6: Secret-Leak Guard, 29-Suite QA & NIST PQC Compliance Gate
+# STAGE 1/6: Rust #![no_std] Workspace Tests & Release Binaries (SSUOE + OSHE)
 # ------------------------------------------------------------------------------
 echo ""
-echo "[1/6] Running SecretLeakGuard, Audit Agent & NIST Compliance Gate..."
-bash "${REPO_ROOT}/scripts/audit-hook.sh"
-if [[ "${SKIP_TESTS}" -eq 0 ]]; then
-  npm test
-else
-  echo "[1/6] Skipping npm test (--skip-tests)."
-fi
-bash "${REPO_ROOT}/scripts/compliance-check.sh"
-
-# ------------------------------------------------------------------------------
-# STAGE 2/6: Rust #![no_std] Workspace Clippy, Tests & Release Binaries
-# ------------------------------------------------------------------------------
-echo ""
-echo "[2/6] Building & verifying Rust #![no_std] PQC workspace (ML-DSA-87, ML-KEM-1024, FFI SDK)..."
+echo "[1/6] Building & verifying Rust workspace (SSUOE ML-DSA-87/ML-KEM-1024 + OSHE 55-Module Core)..."
 cargo test --workspace
 cargo test -p ssuoe-ffi-sdk --features mobile-ffi
 cargo build --release --workspace
 cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi
+
+# ------------------------------------------------------------------------------
+# STAGE 2/6: Secret-Leak Guard, 29-Suite QA & NIST PQC Compliance Gate
+# ------------------------------------------------------------------------------
+echo ""
+echo "[2/6] Running SecretLeakGuard, Audit Agent, 29-Suite QA & NIST Compliance Gate..."
+bash "${REPO_ROOT}/scripts/audit-hook.sh"
+if [[ "${SKIP_TESTS}" -eq 0 ]]; then
+  npm test
+else
+  echo "[2/6] Skipping npm test (--skip-tests)."
+fi
+bash "${REPO_ROOT}/scripts/compliance-check.sh"
 
 # ------------------------------------------------------------------------------
 # STAGE 3/6: Multi-Platform Release Packaging (PWA, Desktop, Mobile, SDK, SBOM)

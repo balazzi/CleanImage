@@ -1,0 +1,13 @@
+[package]
+name = "evocrypt_hw_attest"
+version = "2.0.0"
+edition = "2021"
+description = "Zero-dependency Linux TPM 2.0 (/dev/tpmrm0) and AMD SEV-SNP (/dev/sev-guest) Hardware Attestation"
+
+[lib]
+name = "evocrypt_hw_attest"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+
+[workspace]

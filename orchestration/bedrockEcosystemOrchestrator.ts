@@ -19,6 +19,7 @@ import { liquidMeshEvoCrypt } from './liquidMeshEvoCrypt.ts';
 import { dynamicResourceOptimizer } from './dynamicResourceOptimizer.ts';
 import { multiTenantPortalService } from '../services/multiTenantPortal.service.ts';
 import { reviewerOnboardingService } from '../services/reviewerOnboarding.service.ts';
+import { evocryptV3Coordinator } from '../cryptographic/evocryptV3Engine.ts';
 import { sha3Hex } from '../cryptographic/hashing/sha3.ts';
 import { randomUUID } from '../utils/secureRandom.ts';
 
@@ -34,6 +35,7 @@ export interface EcosystemPulseReport {
     readonly oshe55RustEquilibrium: string;
     readonly osheQuantumPurity: number;
     readonly ssuoeNativePqcReady: boolean;
+    readonly evocryptV3SymplecticVerified: boolean;
     readonly antivirusCleanSweep: boolean;
     readonly astCanaryDeterminismVerified: boolean;
     readonly multiTenantZeroLeakage: boolean;
@@ -55,11 +57,13 @@ export class BedrockEcosystemOrchestrator {
     const osheSnap = osheBridgeService.executeCycle();
     bedrockKernel.heartbeatDaemon('oshe-55-hypervisor', osheSnap.quantumPurity >= 0.8 ? 100 : 88);
 
-    // 2. SSUOE v4.0 Native Rust PQC & Ring Buffer Posture
+    // 2. SSUOE v4.0 Native Rust PQC & EvoCrypt v3.0 Symplectic / Dual-Parity GF(3329) Cycle
     const ssuoeStatus = ssuoeBridgeService.getStatus();
     const ssuoeReady = ssuoeStatus.zeroDependencyRust && ssuoeStatus.artifacts.complianceArtifactsIndexed === 20;
+    const evoCycle = evocryptV3Coordinator.executeAutonomousCycle('BEDROCK_ECOSYSTEM_PULSE');
+    const evoReady = evoCycle.syndromeClean && evoCycle.mldsaVerified && evoCycle.sbox.bijectiveVerified;
     bedrockKernel.heartbeatDaemon('ssuoe-native-rust', ssuoeReady ? 100 : 92);
-    bedrockKernel.heartbeatDaemon('pqc-lattice-core', 100);
+    bedrockKernel.heartbeatDaemon('pqc-lattice-core', evoReady ? 100 : 88);
 
     // 3. Core OS Antivirus Autonomous Sweep & AST Polymorphic Canary Check
     const avSweep = autonomousOsAntivirus.runAutonomousSweep();
@@ -112,6 +116,7 @@ export class BedrockEcosystemOrchestrator {
       oshe55RustEquilibrium: osheSnap.systemAutonomousStatus,
       osheQuantumPurity: Number(osheSnap.quantumPurity.toFixed(4)),
       ssuoeNativePqcReady: ssuoeReady,
+      evocryptV3SymplecticVerified: evoReady,
       antivirusCleanSweep: avSweep.suspiciousFiles === 0 && avSweep.cleanFiles > 0,
       astCanaryDeterminismVerified: astRun.signatureVerified,
       multiTenantZeroLeakage: portal.zeroCrossTenantLeakageVerified,
@@ -122,7 +127,7 @@ export class BedrockEcosystemOrchestrator {
     const scoreParts = [
       (kernelSnap.optimalDaemons / kernelSnap.totalDaemons) * 25,
       (osheSnap.quantumPurity >= 0.8 ? 1 : 0.7) * 15,
-      (ssuoeReady ? 1 : 0.8) * 15,
+      (ssuoeReady && evoReady ? 1 : 0.8) * 15,
       (astRun.signatureVerified ? 1 : 0) * 10,
       (portal.zeroCrossTenantLeakageVerified ? 1 : 0) * 10,
       (warRoom.allExhibitsCryptographicallyVerified ? 1 : 0) * 15,
@@ -175,13 +180,15 @@ export class BedrockEcosystemOrchestrator {
     const waf = nativeOsFirewallWaf.getStatus();
     const darkWeb = darkWebMonitor.listExposures();
     const identity = identityShield.getStatus();
+    const evocryptV3 = evocryptV3Coordinator.getStatus();
 
     return {
-      ecosystemVersion: '2.0.0-bedrock',
+      ecosystemVersion: '3.0.0-bedrock-evocrypt',
       latestPulse: this.pulseHistory[0] ?? null,
       pulseHistory: this.pulseHistory.slice(0, 8),
       kernel,
       warRoom,
+      evocryptV3,
       reputationSummary: {
         authorityScore: reputation.authorityScore,
         totalMonitoredMentions: reputation.totalMonitoredMentions,
@@ -193,6 +200,8 @@ export class BedrockEcosystemOrchestrator {
         osheCliAvailable: oshe.nativeCliAvailable,
         ssuoeCliAvailable: ssuoe.cliBinaryAvailable,
         ssuoeComplianceArtifacts: ssuoe.artifacts.complianceArtifactsIndexed,
+        evocryptEpochsSealed: evocryptV3.epoch,
+        evocryptModuleRankK: evocryptV3.moduleRankK,
         wafInspectedTotal: waf.inspectedTotal,
         wafBlockedTotal: waf.blockedTotal,
         darkWebTrackedCount: darkWeb.length,

@@ -30,7 +30,7 @@
 ## Quick Start (Requires Node.js >= 22.12 — Zero `npm install` Needed!)
 
 ```bash
-# Run all 31 TDD, Bedrock v2.0 Microkernel/War-Room, SSUOE + OSHE 55-Module Rust, v1.1 Multi-Tenant/Webhooks, AST-Mutator, Core OS Antivirus, Pricing/RBAC/Math, Mesh/EvoCrypt, Cyber-WAF, Secret-Leak & Red-Team suites
+# Run all 32 TDD, EvoCrypt v3.0 Symplectic/GF(3329)/GF(257)/Hilbert, Bedrock Microkernel/War-Room, SSUOE + OSHE 55-Module Rust, v1.1 Multi-Tenant/Webhooks, AST-Mutator, Core OS Antivirus, Pricing/RBAC/Math, Cyber-WAF, Secret-Leak & Red-Team suites
 npm test
 
 # Run Secret Leak Guard & Independent Audit Agent pre-commit scan

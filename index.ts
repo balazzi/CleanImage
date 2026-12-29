@@ -79,6 +79,17 @@ export {
 export { bedrockKernel, BedrockCoreKernel } from './core/bedrockKernel.ts';
 export { reputationWarRoomService, ReputationWarRoomService } from './services/reputationWarRoom.service.ts';
 export { bedrockEcosystemOrchestrator, BedrockEcosystemOrchestrator } from './orchestration/bedrockEcosystemOrchestrator.ts';
+export {
+  evocryptV3Coordinator,
+  EvoCryptV3Coordinator,
+  YoshidaSymplecticPhaseRatchet,
+  Gf3329DualSyndromeHealer,
+  Gf257AntiRansomwareVault,
+  GeneticBijectiveSBoxEvolver,
+  HilbertSpaceRiftMonitor,
+  LiquidRrnsComputeEngine,
+  EvoCryptBedrockDefenseShield,
+} from './cryptographic/evocryptV3Engine.ts';
 export { mintGatewayCsrfProof, verifyGatewayCsrfProof } from './protocols/apiGatewayPQC.ts';
 export { createCleanImageServer, startCleanImageServer };
 

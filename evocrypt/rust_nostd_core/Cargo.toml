@@ -1,0 +1,23 @@
+[package]
+name = "evocrypt_nostd_core"
+version = "2.0.0"
+edition = "2021"
+description = "Zero-dependency #![no_std] bare-metal, WASM, iOS & Android JNI EvoCrypt Kernel"
+
+[lib]
+name = "evocrypt_nostd_core"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

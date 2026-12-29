@@ -49,6 +49,7 @@ import { scrubDeepObject, redactAllLeaks } from './security/secretLeakGuard.ts';
 import type { ExtendedTierId } from './core/pricingCatalog.ts';
 import { quantumAuthRbac, type MfaChannel, type QuantumPermission, type QuantumRole } from './security/quantumAuthRbac.ts';
 import { runQuantumPhysicsMathDiagnostics, simulateQuantumHamiltonianEvolution } from './cryptographic/quantumPhysicsMath.ts';
+import { evocryptV3Coordinator } from './cryptographic/evocryptV3Engine.ts';
 import { liquidMeshEvoCrypt } from './orchestration/liquidMeshEvoCrypt.ts';
 import { dynamicResourceOptimizer } from './orchestration/dynamicResourceOptimizer.ts';
 import {
@@ -1199,6 +1200,53 @@ export function createCleanImageServer(): http.Server {
             typeof body.currentAuthorityScore === 'number' ? body.currentAuthorityScore : undefined,
         });
         return sendJson(res, 201, playbook);
+      }
+
+      // === EVOCRYPT v3.0 SYMPLECTIC, GF(3329)/GF(257), GENETIC S-BOX, HILBERT-RIFT & OPENMETRICS ===
+      if (method === 'GET' && pathname === '/api/evocrypt/status') {
+        return sendJson(res, 200, evocryptV3Coordinator.getStatus());
+      }
+
+      if (method === 'GET' && pathname === '/api/evocrypt/metrics') {
+        const accept = String(req.headers.accept || '');
+        const useOpenMetrics = accept.includes('application/openmetrics-text') || !accept.includes('text/plain');
+        const rendered = evocryptV3Coordinator.renderOpenMetrics(useOpenMetrics);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', rendered.contentType);
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(rendered.body);
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/evocrypt/cycle') {
+        const body = await readJsonBody(req);
+        const operation = sanitizeUserInput(String(body.operation || 'EVOCRYPT_V3_API_CYCLE'), 80);
+        const channels =
+          Array.isArray(body.telemetryChannels8) && body.telemetryChannels8.length === 8
+            ? body.telemetryChannels8.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0))
+            : undefined;
+        const receipt = evocryptV3Coordinator.executeAutonomousCycle(operation, channels);
+        return sendJson(res, 200, receipt);
+      }
+
+      if (method === 'POST' && pathname === '/api/evocrypt/inject-fault') {
+        const injected = evocryptV3Coordinator.injectDualFault();
+        const healedCycle = evocryptV3Coordinator.executeAutonomousCycle('EVOCRYPT_V3_DUAL_FAULT_AUTO_HEAL');
+        return sendJson(res, 200, { injected, healedCycle });
+      }
+
+      if (method === 'POST' && pathname === '/api/evocrypt/defense-scan') {
+        const body = await readJsonBody(req);
+        const report = evocryptV3Coordinator.evaluateThreatBundle({
+          domain: typeof body.domain === 'string' ? sanitizeUserInput(body.domain, 120) : undefined,
+          message: typeof body.message === 'string' ? sanitizeUserInput(body.message, 500) : undefined,
+          cmdline: typeof body.cmdline === 'string' ? sanitizeUserInput(body.cmdline, 200) : undefined,
+          syscalls: Array.isArray(body.syscalls)
+            ? body.syscalls.slice(0, 16).map((s) => sanitizeUserInput(String(s), 32))
+            : undefined,
+          targetPid: typeof body.targetPid === 'number' ? Math.trunc(body.targetPid) : undefined,
+        });
+        return sendJson(res, 200, report);
       }
 
       // === STATIC CleanImageOS FILES ===

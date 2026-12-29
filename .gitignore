@@ -36,10 +36,19 @@ keys/*
 .local-ceremony*/
 .local-preflight-report.json
 
-# OS / IDE / Logs
+# OS / IDE / Logs / Python & EvoCrypt runtime state
 *.log
 .DS_Store
 Thumbs.db
 .cache/
+__pycache__/
+*.py[cod]
+*.db
+*.db-shm
+*.db-wal
+*.keystore.json
+*siem_audit.jsonl
+EVOCRYPT_V2_*.json
+dist_airgapped/
 android/app/build/
 ios/App/Pods/

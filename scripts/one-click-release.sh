@@ -55,10 +55,10 @@ cargo build --release --workspace
 cargo build --release -p ssuoe-ffi-sdk --features mobile-ffi
 
 # ------------------------------------------------------------------------------
-# STAGE 2/6: Secret-Leak Guard, 31-Suite QA & NIST PQC Compliance Gate
+# STAGE 2/6: Secret-Leak Guard, 32-Suite QA & NIST PQC Compliance Gate
 # ------------------------------------------------------------------------------
 echo ""
-echo "[2/6] Running SecretLeakGuard, Audit Agent, 31-Suite QA & NIST Compliance Gate..."
+echo "[2/6] Running SecretLeakGuard, Audit Agent, 32-Suite QA & NIST Compliance Gate..."
 bash "${REPO_ROOT}/scripts/audit-hook.sh"
 if [[ "${SKIP_TESTS}" -eq 0 ]]; then
   npm test

@@ -126,6 +126,19 @@
         setText('kpi-brk-exhibits', `${war.totalSealedExhibits} Exhibits Verified`);
         setText('out-war-exhibits', formatExhibits(war.exhibits));
       }
+
+      if (matrix.evocryptV3 && matrix.evocryptV3.latestReceipt) {
+        const evo = matrix.evocryptV3;
+        const rec = evo.latestReceipt;
+        setText('tag-evocrypt-posture', `${rec.posture} · k=${rec.moduleRankK} (${rec.coreSvpQuantumBits}b)`);
+        setText(
+          'out-evocrypt-v3',
+          `EVOCRYPT v3.0 EPOCH #${rec.epoch} | POSTURE: ${rec.posture} | QUANTUM SVP: ${rec.coreSvpQuantumBits} bits\n` +
+            `YOSHIDA 4TH-ORDER SYMPLECTIC: H=${rec.symplectic.hamiltonianEnergy} | |ΔH|=${rec.symplectic.energyDrift} | PHASE SHA3: ${rec.symplectic.phaseDigestHex.slice(0, 28)}…\n` +
+            `GF(3329) SYNDROME CLEAN=${rec.syndromeClean} (Total Healed=${evo.totalHealedCoefficients}) | GF(257) SHARDS HEALED=${rec.gf257VaultHealedShards} | RRNS BYZANTINE HEALED=${rec.rrnsByzantineHealed}\n` +
+            `GENETIC S-BOX GEN #${rec.sbox.generation}: Bijective=${rec.sbox.bijectiveVerified}, DDT=${rec.sbox.differentialUniformity}, FixedPts=${rec.sbox.fixedPoints} | HILBERT d_FS=${rec.hilbert.fubiniStudyDistanceRad} rad (Fidelity=${rec.hilbert.quantumFidelity})`,
+        );
+      }
     } catch (err) {
       setText('out-bedrock-pulse', `Bedrock hydrate notice: ${err.message}`);
     }
@@ -251,6 +264,51 @@
       );
     } catch (err) {
       setText('out-war-playbook', `Playbook notice: ${err.message}`);
+    }
+  });
+
+  document.getElementById('btn-evocrypt-cycle')?.addEventListener('click', async () => {
+    try {
+      const rec = await api('/api/evocrypt/cycle', { method: 'POST', body: '{}' });
+      setText('tag-evocrypt-posture', `${rec.posture} · k=${rec.moduleRankK} (${rec.coreSvpQuantumBits}b)`);
+      setText(
+        'out-evocrypt-v3',
+        `EXECUTED EVOCRYPT v3.0 EPOCH #${rec.epoch} (${rec.latencyMs} ms) | ML-DSA-65 VERIFIED=${rec.mldsaVerified}\n` +
+          `SYMPLECTIC H=${rec.symplectic.hamiltonianEnergy} (|ΔH|=${rec.symplectic.energyDrift}) | CBOM SHA3: ${rec.cbomSha3.slice(0, 36)}…\n` +
+          `GF(3329) HEALED=${rec.syndromeHealedCoefficients} | GF(257) HEALED=${rec.gf257VaultHealedShards} SHARDS | RRNS HEALED=${rec.rrnsByzantineHealed}\n` +
+          `S-BOX GEN #${rec.sbox.generation} (DDT=${rec.sbox.differentialUniformity}) | HILBERT d_FS=${rec.hilbert.fubiniStudyDistanceRad} rad`,
+      );
+    } catch (err) {
+      setText('out-evocrypt-v3', `EvoCrypt cycle notice: ${err.message}`);
+    }
+  });
+
+  document.getElementById('btn-evocrypt-fault')?.addEventListener('click', async () => {
+    try {
+      const res = await api('/api/evocrypt/inject-fault', { method: 'POST', body: '{}' });
+      const rec = res.healedCycle;
+      setText(
+        'out-evocrypt-v3',
+        `INJECTED DUAL GF(3329) FAULT (Data Row ${res.injected.injectedDataRow} + Parity Col ${res.injected.injectedParityCol}) → AUTO-HEALED IN EPOCH #${rec.epoch}!\n` +
+          `HEALED COEFFICIENTS: ${rec.syndromeHealedCoefficients} | SYNDROME CLEAN=${rec.syndromeClean} | ML-DSA-65 VERIFIED=${rec.mldsaVerified}\n` +
+          `CBOM SHA3: ${rec.cbomSha3}`,
+      );
+    } catch (err) {
+      setText('out-evocrypt-v3', `EvoCrypt fault-heal notice: ${err.message}`);
+    }
+  });
+
+  document.getElementById('btn-evocrypt-defense')?.addEventListener('click', async () => {
+    try {
+      const res = await api('/api/evocrypt/defense-scan', { method: 'POST', body: '{}' });
+      setText(
+        'out-evocrypt-v3',
+        `COGNITIVE HOMOGLYPH & SCAM SHIELD: Domain="${res.cognitive.domain}" → Skeleton="${res.cognitive.skeleton}" (Impersonated=${res.cognitive.impersonatedBrand}, Phishing=${res.cognitive.phishingDetected}, ScamBlocked=${res.cognitive.scamBlocked})\n` +
+          `BEHAVIORAL EDR: CanaryTripped=${res.edr.canaryTripped}, Entropy=${res.edr.shannonEntropyBpb} bpb, LOLBin=${res.edr.lolbinDetected}, MarkovKL=${res.edr.markovKlDivergence}, Contained=${res.edr.threatContained}\n` +
+          `LYAPUNOV CBF GATE: Authorized=${res.cbf.authorized} (${res.cbf.reason}) | Availability Budget=${res.cbf.remainingAvailabilityBudget}`,
+      );
+    } catch (err) {
+      setText('out-evocrypt-v3', `EvoCrypt defense notice: ${err.message}`);
     }
   });
 

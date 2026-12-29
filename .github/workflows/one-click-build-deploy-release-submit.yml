@@ -45,10 +45,10 @@ concurrency:
 
 jobs:
   # ============================================================================
-  # 1. Security Guardrails, 31-Suite TDD QA, PQC Compliance & Web/PWA Dual-Build
+  # 1. Security Guardrails, 32-Suite TDD QA, PQC Compliance & Web/PWA Dual-Build
   # ============================================================================
   security-pqc-and-pwa:
-    name: "1. Security, 31-Suite QA, PQC & Web/PWA Dual-Build"
+    name: "1. Security, 32-Suite QA, PQC & Web/PWA Dual-Build"
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}

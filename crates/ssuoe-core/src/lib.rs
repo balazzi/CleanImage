@@ -7,6 +7,7 @@
 extern crate alloc;
 
 pub mod ct;
+pub mod evocrypt_v3;
 pub mod keccak;
 pub mod ml_dsa_87;
 pub mod ml_kem_1024;

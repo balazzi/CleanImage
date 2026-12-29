@@ -197,6 +197,17 @@
         `WAR-ROOM ${d.analysisId} · ${d.classification} | Score=${d.compositeCrisisScore}/100 | z=${d.zScoreSpike} | Escalation=${d.recommendedEscalation}`,
     },
     {
+      id: 'act-evocrypt-v3',
+      group: 'Live Kernel Actions',
+      icon: '⚡',
+      title: 'Run EvoCrypt v3.0 Symplectic Ratchet & Dual GF(3329) Auto-Heal',
+      detail: 'Injects dual data+parity GF(3329) fault, heals in-flight, evolves S-Box & seals ML-DSA-65 CBOM',
+      api: '/api/evocrypt/inject-fault',
+      body: {},
+      format: (d) =>
+        `EVOCRYPT v3.0 EPOCH #${d.healedCycle.epoch} · Healed=${d.healedCycle.syndromeHealedCoefficients} coeffs | SVP=${d.healedCycle.coreSvpQuantumBits}b | S-Box DDT=${d.healedCycle.sbox.differentialUniformity}`,
+    },
+    {
       id: 'act-oshe-chaos',
       group: 'Live Kernel Actions',
       icon: '🧪',

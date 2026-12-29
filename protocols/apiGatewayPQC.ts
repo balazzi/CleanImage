@@ -65,7 +65,8 @@ function computeRouteCost(urlPath: string, method: string): number {
     urlPath.startsWith('/api/ast/') ||
     urlPath.startsWith('/api/antivirus/') ||
     urlPath.startsWith('/api/cyber/') ||
-    urlPath.startsWith('/api/war-room/')
+    urlPath.startsWith('/api/war-room/') ||
+    urlPath.startsWith('/api/evocrypt/')
   ) {
     return 3;
   }

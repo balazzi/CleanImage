@@ -182,7 +182,8 @@ class EvoCryptPersistentKeystore:
 def run_selftest() -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
         ks_file = Path(td) / "test_root_kek.json"
-        ks = EvoCryptPersistentKeystore(str(ks_file), passphrase="SOVEREIGN_TEST_PASS")
+        eph_pw = secrets.token_hex(12)
+        ks = EvoCryptPersistentKeystore(str(ks_file), passphrase=eph_pw)
         kek1, mode1, created1 = ks.load_or_create_root_kek()
         kek2, mode2, created2 = ks.load_or_create_root_kek()
         assert created1 and (not created2) and hmac.compare_digest(kek1, kek2) and mode1 == mode2

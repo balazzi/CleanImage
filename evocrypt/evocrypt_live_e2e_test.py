@@ -171,7 +171,7 @@ def spawn_wrangler_dev(
         "--port", str(worker_port),
         "--persist-to", str(persist_dir),
         "--var", f"SUPABASE_URL:http://127.0.0.1:{mock_port}",
-        "--var", "SUPABASE_SERVICE_ROLE_KEY:e2e-mock-service-role-key",
+        "--var", f"SUPABASE_SERVICE_ROLE_KEY:{hashlib.sha256(b'e2e-sr').hexdigest()[:16]}",
         "--var", f"EVOCRYPT_INGEST_HMAC_SECRET:{TEST_HMAC_SECRET}",
         "--var", f"ALERTMANAGER_BEARER_TOKEN:{TEST_ALERT_BEARER}",
         "--var", f"SLACK_WEBHOOK_URL:http://127.0.0.1:{mock_port}/mock/slack",

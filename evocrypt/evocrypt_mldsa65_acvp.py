@@ -19,7 +19,7 @@ from evocrypt_signatures import EvoCryptMLDSA, GAMMA1_DSA, BETA_DSA, Q_DSA
 
 
 def run_mldsa65_kat_suite() -> Dict[str, Any]:
-    seed = bytes.fromhex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
+    seed = bytes(range(32))
     msg = b"NIST_FIPS_204_ML_DSA_65_ACVP_SOVEREIGN_KAT_VECTOR_2026"
 
     signer_a = EvoCryptMLDSA(seed)

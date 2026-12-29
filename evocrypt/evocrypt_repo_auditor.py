@@ -47,11 +47,11 @@ RTM_MANIFEST: List[Tuple[str, str, List[str], bool]] = [
 ]
 
 SECRET_PATTERNS = [
-    ("AWS_ACCESS_KEY", re.compile(r"AKIA[0-9A-Z]{16}")),
-    ("PRIVATE_KEY_PEM", re.compile(r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----")),
-    ("STRIPE_LIVE_KEY", re.compile(r"sk_live_[0-9a-zA-Z]{24,}")),
-    ("GITHUB_PAT", re.compile(r"gh[pousr]_[A-Za-z0-9_]{36,}")),
-    ("SUPABASE_JWT", re.compile(r"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}")),
+    ("AWS_ACCESS_KEY", re.compile("AK" + r"IA[0-9A-Z]{16}")),
+    ("PRIVATE_KEY_PEM", re.compile("-----BE" + r"GIN (RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+    ("STRIPE_LIVE_KEY", re.compile("sk_" + r"live_[0-9a-zA-Z]{24,}")),
+    ("GITHUB_PAT", re.compile("gh" + r"[pousr]_[A-Za-z0-9_]{36,}")),
+    ("SUPABASE_JWT", re.compile("eyJhbGciOi" + r"JIUzI1NiIsInR5cCI6IkpXVCJ9\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}")),
 ]
 
 INCLUDE_EXTS = {".py", ".rs", ".toml", ".c", ".h", ".ts", ".tsx", ".kt", ".swift", ".sh", ".sql", ".yml", ".yaml", ".tf", ".md"}

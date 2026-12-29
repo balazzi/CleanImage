@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       macos_runner:
-        description: "macOS hosted runner label (macos-15-intel avoids ARM64 runner pool exhaustion)"
+        description: "macOS hosted runner label (macos-latest runs on active Apple Silicon pool)"
         required: false
-        default: "macos-15-intel"
+        default: "macos-latest"
         type: choice
         options:
+          - macos-latest
+          - macos-15
           - macos-15-intel
           - macos-26-intel
-          - macos-15
-          - macos-latest
   push:
     branches: [main, master]
     paths:
@@ -62,7 +62,7 @@ jobs:
   build-ios-xcframework:
     name: Build iOS SsuoeFfiSdk.xcframework (macOS Runner — Zero Local Mac)
     needs: verify-mobile-ffi-unit-tests
-    runs-on: ${{ inputs.macos_runner || 'macos-15-intel' }}
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

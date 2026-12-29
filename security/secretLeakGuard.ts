@@ -278,7 +278,10 @@ const PII_RULES: readonly SecretRule[] = [
 ];
 
 const HIGH_ENTROPY_ASSIGN_RE =
-  /\b([a-zA-Z0-9_]*(?:secret|token|password|passwd|apikey|api_key|private_key|webhook_secret|client_secret))\s*[:=]\s*['"`]([^'"`\s]{16,})['"`]/gi;
+  /\b([a-zA-Z0-9_]*(?:secret|token|password|passwd|passphrase|apikey|api_key|private_key|service_role_key|webhook_secret|client_secret))\s*[:=]\s*['"`]([^'"`\s]{16,})['"`]/gi;
+
+const QUOTED_CLI_SECRET_RE =
+  /['"`]([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSPHRASE|API_KEY|PRIVATE_KEY|SERVICE_ROLE_KEY)):([^'"`\s${}]{12,})['"`]/g;
 
 export function scanTextForLeaks(
   input: string,
@@ -324,6 +327,25 @@ export function scanTextForLeaks(
           category: 'generic_secret',
           severity: 'high',
           description: `High-entropy secret literal assigned to ${m[1]} (H=${ent})`,
+          line,
+          filePath: options.filePath,
+          maskedPreview: maskSecretMatch(value),
+        });
+      }
+    }
+
+    const cliRe = new RegExp(QUOTED_CLI_SECRET_RE.source, QUOTED_CLI_SECRET_RE.flags);
+    for (const m of input.matchAll(cliRe)) {
+      const value = m[2];
+      if (/^[A-Z0-9_]+$/.test(value) || /REDACTED|EXAMPLE|PLACEHOLDER/i.test(value)) continue;
+      const ent = computeStringShannonEntropy(value);
+      if (ent >= 3.4) {
+        const line = input.slice(0, m.index ?? 0).split('\n').length;
+        findings.push({
+          ruleId: 'LK-ENT-002',
+          category: 'generic_secret',
+          severity: 'high',
+          description: `Inline CLI secret binding ${m[1]}:<value> (H=${ent})`,
           line,
           filePath: options.filePath,
           maskedPreview: maskSecretMatch(value),

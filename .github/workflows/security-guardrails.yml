@@ -44,10 +44,12 @@ jobs:
           ./target/release/oshe_cli --chaos --json
           npm run build:ssuoe
 
-      - name: Run CleanImage Secret, GitHub Token & PII Leak Guard
-        run: bash scripts/audit-hook.sh
+      - name: Install Gitleaks CLI & Run CleanImage Secret, GitHub Token & PII Leak Guard
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gitleaks
+          bash scripts/audit-hook.sh
 
-      - name: Run All 32 CleanImage + EvoCrypt v3.0 + SSUOE + OSHE + Bedrock TDD, Audit, Penetration & Red-Team Suites
+      - name: Run All 33 CleanImage + EvoCrypt v3.0 + SSUOE + OSHE + Bedrock TDD, Audit, Penetration & Red-Team Suites
         run: npm test
 
       - name: Verify NIST PQC & Regulatory Compliance

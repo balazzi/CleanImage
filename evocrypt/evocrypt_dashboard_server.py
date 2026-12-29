@@ -266,8 +266,26 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(401, {"error": "UNAUTHORIZED_MISSING_EVOCRYPT_TOKEN"})
             return
         path = urlparse(self.path).path
-        length = int(self.headers.get("Content-Length", "0"))
-        body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send_json(400, {"error": "INVALID_CONTENT_LENGTH"})
+            return
+        if length < 0 or length > 65_536:
+            self._send_json(413, {"error": "PAYLOAD_TOO_LARGE"})
+            return
+        if length > 0:
+            try:
+                parsed_body = json.loads(self.rfile.read(length).decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                self._send_json(400, {"error": "INVALID_JSON_BODY"})
+                return
+            if not isinstance(parsed_body, dict):
+                self._send_json(400, {"error": "EXPECTED_JSON_OBJECT"})
+                return
+            body = parsed_body
+        else:
+            body = {}
 
         if path == "/api/step":
             GATEWAY.execute_cycle("SOVEREIGN_TX", b"NOMINAL_TX")
@@ -284,7 +302,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"history": GATEWAY.history[-50:]})
         elif path == "/api/telemetry/event":
             ev_type = str(body.get("type", ""))
-            count = int(body.get("count", 1))
+            try:
+                count = max(0, min(10_000, int(body.get("count", 1))))
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "INVALID_EVENT_COUNT"})
+                return
             if ev_type == "edr_block":
                 GATEWAY.metrics.inc_edr_block(str(body.get("category", "malware")), count)
                 GATEWAY.siem_sink.emit("edr_block", "critical", "success", body)
@@ -319,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
                     )
                     GATEWAY.siem_sink.emit("fido2_release_authorized", "info", "success", receipt)
                     self._send_json(200, receipt)
-            except (KeyError, ValueError) as exc:
+            except (KeyError, TypeError, ValueError) as exc:
                 self._send_json(400, {"error": str(exc)})
         else:
             self.send_error(404)
@@ -327,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     GATEWAY.execute_cycle("BOOT_GENESIS_ATTESTATION", b"EVOCRYPT_V3_BOOT")
-    host = os.environ.get("EVOCRYPT_HOST", "0.0.0.0")
+    host = os.environ.get("EVOCRYPT_HOST", "127.0.0.1")
     port = int(os.environ.get("EVOCRYPT_PORT", "8080"))
     srv = ThreadingHTTPServer((host, port), Handler)
     print(f"[+] EvoCrypt v3.0 Unified Sovereign Server listening on http://{host}:{port}", flush=True)

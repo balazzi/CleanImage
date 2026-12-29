@@ -86,6 +86,9 @@ export class FeatureFlagController {
     const previous = this.flags[flag];
     if (previous === value) return true;
     this.flags[flag] = value;
+    if (this.history.length >= 500) {
+      this.history.shift();
+    }
     this.history.push({ flag, previous, next: value, actor, changedAt: Date.now() });
     return true;
   }

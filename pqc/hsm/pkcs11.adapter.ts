@@ -44,6 +44,14 @@ export class PKCS11Adapter {
     packed.set(wrapped.iv, 0);
     packed.set(wrapped.tag, 12);
     packed.set(wrapped.ciphertext, 28);
+    if (this.isolatedKeys.size >= 512) {
+      const oldestHandle = this.isolatedKeys.keys().next().value;
+      if (oldestHandle !== undefined) {
+        const evicted = this.isolatedKeys.get(oldestHandle);
+        if (evicted) zeroize(evicted);
+        this.isolatedKeys.delete(oldestHandle);
+      }
+    }
     this.isolatedKeys.set(handleId, packed);
 
     return {

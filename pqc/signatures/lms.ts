@@ -87,6 +87,19 @@ export class LMSSignature implements SignatureInterface {
     sk.set(seed, 0);
     sk.set(pk, N);
 
+    if (this.stateCounter.size >= 4096) {
+      let pruned = false;
+      for (const [existingId, usedLeaves] of this.stateCounter.entries()) {
+        if (usedLeaves === 0) {
+          this.stateCounter.delete(existingId);
+          pruned = true;
+          break;
+        }
+      }
+      if (!pruned) {
+        throw new PQCFailureError(this.algorithm, 'keygen', 'LMS active stateful key registry capacity (4096) reached.');
+      }
+    }
     this.stateCounter.set(this.idOf(sk), 0);
 
     return {

@@ -1,0 +1,19 @@
+title = "CleanImage + EvoCrypt v3.0 + SSUOE v4.0 Zero-Secret Gitleaks Policy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist public-key filename metadata example and compiled build output directories"
+paths = [
+  '''^dist/''',
+  '''^dist-public/''',
+  '''^dist-owner/''',
+  '''^target/''',
+  '''^evocrypt/.*/target/''',
+  '''^evocrypt/dist_airgapped/''',
+]
+regexTarget = "line"
+regexes = [
+  '''"public_key_file"\s*:\s*"epoch-[0-9]+-mldsa87\.pub"''',
+]

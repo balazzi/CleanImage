@@ -22,6 +22,7 @@ import { runOsheBareMetalBridgeIntegrationTest } from './integration/oshe-bare-m
 import { runV11MultiTenantStorePenChaosTest } from './integration/v11-multitenant-store-pen-chaos.test.ts';
 import { runBedrockKernelWarRoomEcosystemTest } from './integration/bedrock-kernel-warroom-ecosystem.test.ts';
 import { runEvoCryptV3SovereignIntegrationTest } from './integration/evocrypt-v3-sovereign.test.ts';
+import { runEcosystemHardeningAuditTest } from './integration/ecosystem-hardening-audit.test.ts';
 import { runAuditAgentTest } from './audit/audit.agent.test.ts';
 import { runComplianceVerificationTest } from './audit/compliance.verification.test.ts';
 import { runCryptographicIntegrityTest } from './audit/cryptographic.integrity.test.ts';
@@ -62,6 +63,7 @@ const ALL_TESTS: readonly TestCase[] = [
   { suite: 'integration', name: 'integration/v11-multitenant-dns-ssrf-webhooks-store-pen-chaos', fn: runV11MultiTenantStorePenChaosTest },
   { suite: 'integration', name: 'integration/bedrock-v2-microkernel-warroom-signed-rpc-ecosystem', fn: runBedrockKernelWarRoomEcosystemTest },
   { suite: 'integration', name: 'integration/evocrypt-v3-symplectic-gf3329-gf257-sbox-hilbert-cbf', fn: runEvoCryptV3SovereignIntegrationTest },
+  { suite: 'integration', name: 'integration/ecosystem-hardening-docker-edge-csrf-vault-gitleaks', fn: runEcosystemHardeningAuditTest },
   { suite: 'audit', name: 'audit/independent-audit-agent (content + full codebase scan)', fn: runAuditAgentTest },
   { suite: 'audit', name: 'audit/compliance + live HTTP security headers', fn: runComplianceVerificationTest },
   { suite: 'audit', name: 'audit/cryptographic-integrity + SIEM ledger', fn: runCryptographicIntegrityTest },

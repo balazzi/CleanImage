@@ -342,17 +342,31 @@ class WebAuthnHardwareReleaseGate:
         if not _p256_on_curve(qx, qy):
             raise ValueError("Public key is not on NIST P-256.")
         cid = b64url_encode(cred_id)
+        if cid not in self.credentials and len(self.credentials) >= 512:
+            oldest_cid = next(iter(self.credentials))
+            self.credentials.pop(oldest_cid, None)
         self.credentials[cid] = RegisteredFido2Credential(cid, operator_name, qx, qy, 0)
         return cid
 
     def register_credential_cose(self, cred_id: bytes, operator_name: str, cose_cbor: bytes) -> str:
         qx, qy = parse_cose_es256_key(cose_cbor)
         cid = b64url_encode(cred_id)
+        if cid not in self.credentials and len(self.credentials) >= 512:
+            oldest_cid = next(iter(self.credentials))
+            self.credentials.pop(oldest_cid, None)
         self.credentials[cid] = RegisteredFido2Credential(cid, operator_name, qx, qy, 0)
         return cid
 
     def issue_release_challenge(self, operation: str, artifact_sha3_hex: str) -> Dict[str, Any]:
         """Issues a single-use 32-byte WebAuthn challenge cryptographically bound to the artifact."""
+        now_ts = time.time()
+        expired = [k for k, v in self._pending_challenges.items() if now_ts > v["expires_at"]]
+        for k in expired:
+            self._pending_challenges.pop(k, None)
+        while len(self._pending_challenges) >= 1024:
+            oldest_ch = next(iter(self._pending_challenges))
+            self._pending_challenges.pop(oldest_ch, None)
+
         nonce = secrets.token_bytes(32)
         challenge_bytes = hashlib.sha256(
             b"EVOCRYPT_FIDO2_GATE|" + operation.encode("utf-8") + bytes.fromhex(artifact_sha3_hex) + nonce
@@ -361,7 +375,7 @@ class WebAuthnHardwareReleaseGate:
         self._pending_challenges[challenge_b64u] = {
             "operation": operation,
             "artifact_sha3_hex": artifact_sha3_hex.lower(),
-            "expires_at": time.time() + self.challenge_ttl_sec,
+            "expires_at": now_ts + self.challenge_ttl_sec,
         }
         return {
             "rpId": self.rp_id,

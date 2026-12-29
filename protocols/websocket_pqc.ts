@@ -27,6 +27,10 @@ export class WebSocketPQCManager {
       );
     }
     const ch = new PQCSecureChannel('cleanimage-wss-pqc');
+    if (this.channels.size >= 1024) {
+      const oldestId = this.channels.keys().next().value;
+      if (oldestId !== undefined) this.channels.delete(oldestId);
+    }
     this.channels.set(ch.channelId, ch);
     return ch;
   }

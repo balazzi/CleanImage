@@ -25,6 +25,10 @@ export class P2PSecureNode {
   }
 
   public connectPeer(remotePeerId: string): PQCSecureChannel {
+    if (!this.peers.has(remotePeerId) && this.peers.size >= 1024) {
+      const oldestPeer = this.peers.keys().next().value;
+      if (oldestPeer !== undefined) this.peers.delete(oldestPeer);
+    }
     const ch = new PQCSecureChannel(`p2p:${this.identity.peerId}->${remotePeerId}`);
     this.peers.set(remotePeerId, ch);
     return ch;

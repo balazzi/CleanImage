@@ -106,13 +106,21 @@ export function loadZeroTrustConfig(env: Record<string, string | undefined> = pr
   const environment: ZeroTrustConfig['environment'] =
     rawEnv === 'production' || rawEnv === 'staging' || rawEnv === 'test' ? rawEnv : 'development';
 
+  const explicitBindHosts = new Set(['0.0.0.0', '127.0.0.1', '::', '::1', 'localhost']);
+  const resolvedHost =
+    env.CLEANIMAGE_HOST ||
+    (env.HOST && explicitBindHosts.has(env.HOST.trim()) ? env.HOST.trim() : '') ||
+    '127.0.0.1';
+  const rawPort = Number(env.CLEANIMAGE_PORT || env.PORT || 8787);
+  const resolvedPort = Number.isInteger(rawPort) && rawPort >= 0 && rawPort <= 65_535 ? rawPort : 8787;
+
   return Object.freeze({
     appName: env.CLEANIMAGE_BRAND || 'CleanImage',
     osName: env.CLEANIMAGE_OS_NAME || 'CleanImageOS',
     version: '3.0.0',
     environment,
-    host: env.CLEANIMAGE_HOST || '127.0.0.1',
-    port: Number(env.CLEANIMAGE_PORT || 8787),
+    host: resolvedHost,
+    port: resolvedPort,
     zeroTrustStrict: parseBool(env.CLEANIMAGE_ZERO_TRUST_STRICT, true),
     enforcePqc: parseBool(env.CLEANIMAGE_ENFORCE_PQC, true),
     defaultKem: 'ML-KEM-768',

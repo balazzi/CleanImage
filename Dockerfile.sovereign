@@ -18,9 +18,10 @@ COPY --chown=cleanimage:cleanimage . /app
 COPY --from=rust-builder --chown=cleanimage:cleanimage /build/target/release/pqc_compliance_cli /app/target/release/pqc_compliance_cli
 COPY --from=rust-builder --chown=cleanimage:cleanimage /build/target/release/oshe_cli /app/target/release/oshe_cli
 COPY --from=rust-builder --chown=cleanimage:cleanimage /build/target/release/oshe_bench /app/target/release/oshe_bench
+COPY --from=rust-builder --chown=cleanimage:cleanimage /build/target/release/libssuoe_ffi_sdk.so /app/target/release/libssuoe_ffi_sdk.so
 USER cleanimage
-ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0
+ENV NODE_ENV=production CLEANIMAGE_HOST=0.0.0.0 CLEANIMAGE_PORT=8787 PORT=8787 HOST=0.0.0.0
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "--experimental-strip-types", "server.ts"]
+CMD ["node", "--experimental-strip-types", "index.ts"]

@@ -218,12 +218,14 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
 
   if (method === 'POST' && !rawUrl.startsWith('/api/stripe/webhook')) {
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
-    if (originHeader) {
+    const refererHeader = typeof req.headers.referer === 'string' ? req.headers.referer.trim() : '';
+    const candidateOriginSource = originHeader || refererHeader;
+    if (candidateOriginSource) {
       const hostHeader = String(req.headers.host || '').trim().toLowerCase();
       const configuredOrigin = (process.env.CLEANIMAGE_PUBLIC_ORIGIN || '').trim().toLowerCase();
       let originAllowed = false;
       try {
-        const parsedOrigin = new URL(originHeader);
+        const parsedOrigin = new URL(candidateOriginSource);
         const originHost = parsedOrigin.host.toLowerCase();
         const isLoopback = (h: string) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
         const hostNamePart = hostHeader.replace(/:\d+$/, '');
@@ -247,7 +249,7 @@ export function applyApiGatewaySecurityHeaders(req: IncomingMessage, res: Server
       if (!originAllowed) {
         res.statusCode = 403;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.end(JSON.stringify({ error: 'Cross-origin POST blocked by CleanImage Origin CSRF policy.' }));
+        res.end(JSON.stringify({ error: 'Cross-origin POST blocked by CleanImage Origin/Referer CSRF policy.' }));
         return { allowed: false, nonce, csrfActionProof, reason: 'cross_origin_post_blocked' };
       }
     }

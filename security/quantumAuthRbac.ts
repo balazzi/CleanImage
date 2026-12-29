@@ -284,6 +284,20 @@ export class QuantumAuthRbacEngine {
 
   public assignRole(actorId: string, role: QuantumRole): RoleDefinition {
     const cleanActor = actorId.trim().toLowerCase();
+    const pinnedActors = new Set([
+      'reviewer-sandbox@cleanimage.app',
+      'operator@cleanimage.app',
+      'admin@cleanimage.app',
+      'sovereign@cleanimage.app',
+    ]);
+    if (!this.actorRoles.has(cleanActor) && this.actorRoles.size >= 2048) {
+      for (const existingActor of this.actorRoles.keys()) {
+        if (!pinnedActors.has(existingActor)) {
+          this.actorRoles.delete(existingActor);
+          break;
+        }
+      }
+    }
     this.actorRoles.set(cleanActor, role);
     siemTelemetry.emit('quantum_rbac_assign', 'low', `Assigned Quantum RBAC role=${role} to actor=${cleanActor}.`);
     return QUANTUM_RBAC_MATRIX[role];

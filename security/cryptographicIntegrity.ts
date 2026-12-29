@@ -7,14 +7,23 @@ import { computeDualIntegrity, computeFileIntegrity, verifyDualIntegrity, type I
 export class CryptographicIntegrityMonitor {
   private readonly baselines = new Map<string, IntegrityDigest>();
 
+  private evictIfFull(targetId: string): void {
+    if (!this.baselines.has(targetId) && this.baselines.size >= 2048) {
+      const oldestId = this.baselines.keys().next().value;
+      if (oldestId !== undefined) this.baselines.delete(oldestId);
+    }
+  }
+
   public registerBaseline(id: string, content: Uint8Array | string): IntegrityDigest {
     const digest = computeDualIntegrity(content);
+    this.evictIfFull(id);
     this.baselines.set(id, digest);
     return digest;
   }
 
   public registerFileBaseline(filePath: string): IntegrityDigest {
     const digest = computeFileIntegrity(filePath);
+    this.evictIfFull(filePath);
     this.baselines.set(filePath, digest);
     return digest;
   }

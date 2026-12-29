@@ -31,6 +31,17 @@ export class ThresholdSignatureService {
     const masterSecret = randomBytes(32);
     const shares = splitSecretShamir(masterSecret, totalSigners, threshold);
     const publicFingerprint = Buffer.from(sha3_256(masterSecret)).toString('hex');
+    if (this.verifierKeys.has(clusterId)) {
+      const prev = this.verifierKeys.get(clusterId);
+      if (prev) zeroize(prev);
+    } else if (this.verifierKeys.size >= 512) {
+      const oldestCluster = this.verifierKeys.keys().next().value;
+      if (oldestCluster !== undefined) {
+        const evicted = this.verifierKeys.get(oldestCluster);
+        if (evicted) zeroize(evicted);
+        this.verifierKeys.delete(oldestCluster);
+      }
+    }
     this.verifierKeys.set(clusterId, new Uint8Array(masterSecret));
     zeroize(masterSecret);
     return { clusterId, threshold, totalSigners, publicFingerprint, shares };

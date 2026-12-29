@@ -26,15 +26,28 @@ const HEX64_RE = /^[0-9a-fA-F]{64}$/;
 const MLDSA87_HEX_RE = /^[0-9a-fA-F]{9254}$/;
 const MAX_BODY_BYTES = 65_536;
 
+function isValidSlug(value: unknown): value is string {
+  return typeof value === "string" && SLUG_RE.test(value);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function buildCors(request: Request, env: Env): Record<string, string> {
-  const origin = request.headers.get("Origin") ?? "";
+  const origin = (request.headers.get("Origin") ?? "").trim();
   const allowed = (env.SSUOE_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  const matched = allowed.includes(origin) ? origin : allowed[0] ?? "null";
+  const matched = origin
+    ? allowed.includes(origin)
+      ? origin
+      : "null"
+    : allowed[0] ?? "null";
   return {
     "Access-Control-Allow-Origin": matched,
+    "Vary": "Origin",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers":
       "Content-Type, Authorization, Stripe-Signature, X-OSHE-MLWE-Commitment, X-SSUOE-Host-App, X-SSUOE-Node-ID, X-SSUOE-Timestamp, X-SSUOE-Signature",
@@ -177,6 +190,10 @@ export default {
         return jsonRes({ error: "STALE_TIMESTAMP_WINDOW_EXCEEDED" }, 401, cors);
       }
 
+      if (!env.SSUOE_INGEST_HMAC_SECRET || !env.SSUOE_INGEST_HMAC_SECRET.trim()) {
+        return jsonRes({ error: "INGEST_HMAC_SECRET_UNCONFIGURED" }, 503, cors);
+      }
+
       const sigBytes = hexToBytesStrict(sig);
       if (!sigBytes) {
         return jsonRes({ error: "MALFORMED_HMAC_SIGNATURE_HEX" }, 401, cors);
@@ -199,20 +216,32 @@ export default {
         return jsonRes({ error: "INVALID_HMAC_TRANSPORT_SIGNATURE" }, 401, cors);
       }
 
-      let envl: UniversalAttestationEnvelope;
+      let parsedEnvelope: unknown;
       try {
-        envl = JSON.parse(rawBody) as UniversalAttestationEnvelope;
+        parsedEnvelope = JSON.parse(rawBody);
       } catch {
         return jsonRes({ error: "INVALID_JSON_BODY" }, 400, cors);
       }
 
+      if (!isPlainRecord(parsedEnvelope)) {
+        return jsonRes({ error: "INVALID_JSON_BODY" }, 400, cors);
+      }
+      const envl = parsedEnvelope as unknown as UniversalAttestationEnvelope;
+
       if (
-        !SLUG_RE.test(envl.host_app_id) ||
-        !SLUG_RE.test(envl.subsystem_id) ||
+        !isValidSlug(envl.tenant_id) ||
+        !isValidSlug(envl.host_app_id) ||
+        !isValidSlug(envl.subsystem_id) ||
+        !isValidSlug(envl.node_id) ||
+        typeof envl.event_hash !== "string" ||
         !HEX64_RE.test(envl.event_hash) ||
+        typeof envl.prev_event_hash !== "string" ||
         !HEX64_RE.test(envl.prev_event_hash) ||
+        typeof envl.pubkey_sha256 !== "string" ||
         !HEX64_RE.test(envl.pubkey_sha256) ||
-        !MLDSA87_HEX_RE.test(envl.mldsa87_sig_hex)
+        typeof envl.mldsa87_sig_hex !== "string" ||
+        !MLDSA87_HEX_RE.test(envl.mldsa87_sig_hex) ||
+        !isPlainRecord(envl.payload_json)
       ) {
         return jsonRes({ error: "INVALID_UNIVERSAL_PQC_ENVELOPE" }, 400, cors);
       }
@@ -255,7 +284,7 @@ export default {
 
       const hostFilter = url.searchParams.get("host_app_id");
       const attQuery =
-        hostFilter && SLUG_RE.test(hostFilter)
+        isValidSlug(hostFilter)
           ? `host_app_id=eq.${encodeURIComponent(hostFilter)}&order=created_at.desc&limit=50`
           : `order=created_at.desc&limit=50`;
 
@@ -305,12 +334,16 @@ export default {
         return jsonRes({ error: "UNAUTHORIZED_STRIPE_SIGNATURE" }, 401, cors);
       }
 
-      let event: { type?: string; data?: { object?: { customer_email?: string; subscription?: string } } };
+      let parsedEvent: unknown;
       try {
-        event = JSON.parse(rawBody);
+        parsedEvent = JSON.parse(rawBody);
       } catch {
         return jsonRes({ error: "INVALID_JSON_BODY" }, 400, cors);
       }
+      if (!isPlainRecord(parsedEvent)) {
+        return jsonRes({ error: "INVALID_JSON_BODY" }, 400, cors);
+      }
+      const event = parsedEvent as { type?: string; data?: { object?: { customer_email?: string; subscription?: string } } };
 
       if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
         const customerEmail = String(event.data?.object?.customer_email ?? "client@cleanimage.app").slice(0, 128);
@@ -350,16 +383,27 @@ export default {
       if (!HEX64_RE.test(pqcHeader)) {
         return jsonRes({ error: "MISSING_OR_MALFORMED_MLWE_COMMITMENT" }, 403, cors);
       }
+      if (
+        env.OWNER_PQC_PUBLIC_COMMITMENT &&
+        HEX64_RE.test(env.OWNER_PQC_PUBLIC_COMMITMENT) &&
+        !(await timingSafeEqualStr(pqcHeader.toLowerCase(), env.OWNER_PQC_PUBLIC_COMMITMENT.toLowerCase()))
+      ) {
+        return jsonRes({ error: "MLWE_COMMITMENT_MISMATCH" }, 403, cors);
+      }
       const rawBody = await readBoundedText(request);
       if (rawBody === null) {
         return jsonRes({ error: "PAYLOAD_TOO_LARGE" }, 413, cors);
       }
-      let body: { local_stalk?: number; betti_1_anomaly?: number };
+      let parsedBody: unknown;
       try {
-        body = JSON.parse(rawBody);
+        parsedBody = JSON.parse(rawBody);
       } catch {
         return jsonRes({ error: "INVALID_JSON_BODY" }, 400, cors);
       }
+      if (!isPlainRecord(parsedBody)) {
+        return jsonRes({ error: "INVALID_JSON_BODY" }, 400, cors);
+      }
+      const body = parsedBody as { local_stalk?: number; betti_1_anomaly?: number };
       const localStalk = Number.isFinite(body.local_stalk) ? Number(body.local_stalk) : 100.0;
       const betti1 = Number.isFinite(body.betti_1_anomaly) ? Number(body.betti_1_anomaly) : 0;
       const healAction = betti1 > 0 ? "ISOLATE_AND_REROUTE_EDGE_STALK" : "COMMIT_GLOBAL_SECTION";

@@ -21,6 +21,11 @@ echo "🔍 CleanImage Pre-Commit Audit Agent & Secret Leak Guard..."
     }
   "
   node --experimental-strip-types tests/test-runner.ts --suite=audit
+  if command -v gitleaks >/dev/null 2>&1; then
+    echo "🔒 Running Gitleaks repository & working-tree secret scan..."
+    gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
+    gitleaks detect --source . --config .gitleaks.toml --no-git --redact --no-banner
+  fi
 )
 
-echo "✅ Audit Agent & Secret Leak Guard pre-commit verification passed."
+echo "✅ Audit Agent, Secret Leak Guard & Gitleaks pre-commit verification passed."

@@ -2,24 +2,37 @@
  * CleanImage Zero-Dependency Prometheus-Compatible Security Metrics
  */
 
+const MAX_METRIC_SERIES = 2048;
+
+function sanitizeMetricName(name: string): string {
+  const cleaned = String(name || 'unnamed').replace(/[^a-zA-Z0-9_:]/g, '_');
+  return /^[a-zA-Z_:]/.test(cleaned) ? cleaned.slice(0, 128) : `m_${cleaned.slice(0, 126)}`;
+}
+
 export class MetricsRegistry {
   private readonly counters = new Map<string, number>();
   private readonly gauges = new Map<string, number>();
   private readonly histograms = new Map<string, number[]>();
 
   public inc(name: string, value = 1): void {
-    this.counters.set(name, (this.counters.get(name) ?? 0) + value);
+    const safe = sanitizeMetricName(name);
+    if (!this.counters.has(safe) && this.counters.size >= MAX_METRIC_SERIES) return;
+    this.counters.set(safe, (this.counters.get(safe) ?? 0) + value);
   }
 
   public setGauge(name: string, value: number): void {
-    this.gauges.set(name, value);
+    const safe = sanitizeMetricName(name);
+    if (!this.gauges.has(safe) && this.gauges.size >= MAX_METRIC_SERIES) return;
+    this.gauges.set(safe, value);
   }
 
   public observe(name: string, value: number): void {
-    const arr = this.histograms.get(name) ?? [];
+    const safe = sanitizeMetricName(name);
+    if (!this.histograms.has(safe) && this.histograms.size >= MAX_METRIC_SERIES) return;
+    const arr = this.histograms.get(safe) ?? [];
     arr.push(value);
     if (arr.length > 1000) arr.shift();
-    this.histograms.set(name, arr);
+    this.histograms.set(safe, arr);
   }
 
   public getSnapshot(): {

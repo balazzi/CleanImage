@@ -35,7 +35,7 @@ import { zkProofRegistry } from './cryptographic/zk/proofRegistry.ts';
 import { analyzeAllNistLatticeSchemes } from './modeling/latticeAttackModel.ts';
 import { analyzeGroverImpact } from './modeling/groverImpact.ts';
 import { computeCompositeRiskScore } from './modeling/riskScoringAI.ts';
-import { constantTimeEqual, randomUUID } from './utils/secureRandom.ts';
+import { constantTimeEqual, randomUUID, zeroize } from './utils/secureRandom.ts';
 import { sanitizeUserInput } from './utils/sanitizer.ts';
 import { securityMetrics } from './utils/metrics.ts';
 import { getAndroidSecurityPolicy } from './platform/android/keystore.ts';
@@ -283,7 +283,13 @@ export function createCleanImageServer(): http.Server {
       if (method === 'GET' && pathname === '/api/__rpc') {
         const rpcRoute = parsed.searchParams.get('route') || '';
         const b64Body = parsed.searchParams.get('body') || '';
+        if (b64Body.length > 87_384) {
+          return sendJson(res, 413, { error: 'RPC body exceeds 64 KB security limit.' });
+        }
         const targetParsed = new URL(rpcRoute, 'http://127.0.0.1');
+        if (targetParsed.origin !== 'http://127.0.0.1' || !targetParsed.pathname.startsWith('/api/')) {
+          return sendJson(res, 400, { error: 'Invalid RPC target route.' });
+        }
         parsed = targetParsed;
         pathname = targetParsed.pathname;
         method = 'POST';
@@ -556,6 +562,10 @@ export function createCleanImageServer(): http.Server {
         const enc = pqcService.encapsulate(kemAlg, kemKp.publicKey);
         const dec = pqcService.decapsulate(kemAlg, enc.ciphertext, kemKp.secretKey);
         const kemMatch = constantTimeEqual(enc.sharedSecret, dec);
+        const sharedSecretFingerprint = sha3Hex(enc.sharedSecret).slice(0, 32);
+        zeroize(kemKp.secretKey);
+        zeroize(enc.sharedSecret);
+        zeroize(dec);
         const kemMs = Number((performance.now() - t0).toFixed(2));
 
         const t1 = performance.now();
@@ -563,6 +573,7 @@ export function createCleanImageServer(): http.Server {
         const msgBytes = new TextEncoder().encode(messageText);
         const signature = pqcService.sign(sigAlg, msgBytes, sigKp.secretKey);
         const sigValid = pqcService.verify(sigAlg, msgBytes, signature, sigKp.publicKey);
+        zeroize(sigKp.secretKey);
         const sigMs = Number((performance.now() - t1).toFixed(2));
 
         const zk = generateZKProof(BigInt(`0x${sha3Hex(messageText).slice(0, 16)}`), 'cleanimage-fortress-demo');
@@ -574,7 +585,7 @@ export function createCleanImageServer(): http.Server {
             algorithm: kemAlg,
             publicKeyBytes: kemKp.publicKey.length,
             ciphertextBytes: enc.ciphertext.length,
-            sharedSecretFingerprint: sha3Hex(enc.sharedSecret).slice(0, 32),
+            sharedSecretFingerprint,
             roundtripVerified: kemMatch,
             durationMs: kemMs,
           },

@@ -91,6 +91,19 @@ export class XMSSSignature implements SignatureInterface {
     sk.set(skPrf, N);
     sk.set(pk, N * 2);
 
+    if (this.leafCounters.size >= 4096) {
+      let pruned = false;
+      for (const [existingHandle, usedLeaves] of this.leafCounters.entries()) {
+        if (usedLeaves === 0) {
+          this.leafCounters.delete(existingHandle);
+          pruned = true;
+          break;
+        }
+      }
+      if (!pruned) {
+        throw new PQCFailureError(this.algorithm, 'keygen', 'XMSS active stateful key registry capacity (4096) reached.');
+      }
+    }
     this.leafCounters.set(this.keyHandle(sk), 0);
 
     return {

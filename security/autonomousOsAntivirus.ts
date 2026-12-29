@@ -305,8 +305,14 @@ export class AutonomousOsAntivirusEngine {
       return { accepted: false, rulesEpoch: this.rulesEpoch, reason: 'Invalid RegExp syntax in rule update.' };
     }
     const existingIdx = this.dynamicRules.findIndex((r) => r.id === input.rule.id);
-    if (existingIdx >= 0) this.dynamicRules[existingIdx] = input.rule;
-    else this.dynamicRules.push(input.rule);
+    if (existingIdx >= 0) {
+      this.dynamicRules[existingIdx] = input.rule;
+    } else {
+      if (this.dynamicRules.length >= 500) {
+        this.dynamicRules.shift();
+      }
+      this.dynamicRules.push(input.rule);
+    }
     this.rulesEpoch += 1;
     return {
       accepted: true,

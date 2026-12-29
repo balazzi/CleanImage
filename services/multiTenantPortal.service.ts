@@ -158,6 +158,11 @@ export class MultiTenantPortalService {
       dnsVerificationRecord,
       createdAt: new Date().toISOString(),
     };
+    if (this.tenants.size >= 500) {
+      const keys = [...this.tenants.keys()];
+      const evictKey = keys[2] ?? keys[0];
+      if (evictKey) this.tenants.delete(evictKey);
+    }
     this.tenants.set(tenantId, workspace);
     siemTelemetry.emit('tenant_provisioned', 'low', `Provisioned isolated tenant ${tenantId} (${org}) with unique ring salt.`);
     return workspace;
@@ -234,6 +239,10 @@ export class MultiTenantPortalService {
       createdAt: new Date().toISOString(),
       deliveriesCount: 0,
     };
+    if (this.webhooks.size >= 1000) {
+      const oldestWh = this.webhooks.keys().next().value;
+      if (oldestWh) this.webhooks.delete(oldestWh);
+    }
     this.webhooks.set(webhookId, { endpoint, hmacKey: randomBytes(32) });
     return { registered: true, endpoint, reason: `Registered HTTPS HMAC-SHA256 alert webhook ${webhookId}.` };
   }

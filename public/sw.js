@@ -2,13 +2,16 @@
  * Uses Network-First for HTML navigations so fresh per-request CSP nonces are always
  * served online, and Stale-While-Revalidate for static JS/CSS/8K visual assets.
  */
-const CACHE_NAME = 'cleanimage-os-v4';
+const CACHE_NAME = 'cleanimage-os-v5';
 const CORE_ASSETS = [
   '/',
   '/styles.css',
   '/enterprise.css',
+  '/bedrock-shell.js',
   '/app.js',
   '/quantum-gpu-engine.js',
+  '/bedrock.html',
+  '/bedrock.js',
   '/dashboard.html',
   '/dashboard.js',
   '/telemetry.html',

@@ -706,6 +706,7 @@
     const body = document.getElementById('app-scroll-body');
 
     const meta = {
+      bedrock: ['Bedrock & War-Room', '16 DAEMONS'],
       phone: ['VIP Crisis Phone', 'E2E-PQC'],
       fortress: ['Quantum Fortress', 'FIPS 203/204'],
       messages: ['Auto-Responder Inbox', 'AUDIT GATED'],
@@ -727,7 +728,8 @@
       titleEl.textContent = title;
       badgeEl.textContent = badge;
 
-      if (appId === 'phone') renderPhoneApp(body);
+      if (appId === 'bedrock') renderBedrockApp(body);
+      else if (appId === 'phone') renderPhoneApp(body);
       else if (appId === 'fortress') renderFortressApp(body);
       else if (appId === 'messages') renderMessagesApp(body);
       else if (appId === 'camera') renderCameraApp(body);
@@ -745,6 +747,70 @@
     }, titleEl);
 
     announce(`${title} opened.`);
+  }
+
+  // 0) BEDROCK MICROKERNEL & CRISIS WAR-ROOM IN-PHONE APP
+  function renderBedrockApp(body) {
+    const outBox = el('pre', {
+      className: 'mono-box',
+      text: 'Bedrock Microkernel v2.0 · 16 Supervised Native Daemons Ready.\nTap an action below to run a live Ecosystem Pulse or Crisis War-Room Brigading Triage.',
+    });
+
+    body.appendChild(
+      el('div', { className: 'inapp-card' }, [
+        el('h3', { text: '🧬 Bedrock Core OS Supervisor (16 Daemons)' }),
+        el('p', {
+          text: 'Synchronizes OSHE 55-Module Bare-Metal Rust, SSUOE FIPS 203/204, 20-Agent Swarm, Core OS Antivirus/WAF, and Court-Ready ML-DSA-65 Forensic Vault.',
+        }),
+        el('div', { className: 'shortcut-row' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn-primary full-width',
+            text: '🚀 Run 16-Engine Ecosystem Pulse',
+            onClick: async () => {
+              outBox.textContent = 'Running 16-engine Bedrock Ecosystem Pulse…';
+              try {
+                const p = await apiRequest('/api/bedrock/pulse', { method: 'POST', body: '{}' });
+                outBox.textContent =
+                  `PULSE: ${p.pulseId} (${p.durationMs}ms)\n` +
+                  `VERDICT: ${p.operationalVerdict} | READINESS: ${p.readinessScore}%\n` +
+                  `DAEMONS: ${p.subsystemChecks.kernelDaemonsHealthy}/16 | OSHE PURITY: ${p.subsystemChecks.osheQuantumPurity}\n` +
+                  `CHECKPOINT: ${p.checkpointId}`;
+              } catch (err) {
+                outBox.textContent = `Pulse notice: ${err.message}`;
+              }
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn-secondary full-width',
+            text: '⚖️ Run Crisis War-Room Brigading Triage',
+            onClick: async () => {
+              outBox.textContent = 'Analyzing coordinated defamation burst & sealing ML-DSA-65 evidence…';
+              try {
+                const w = await apiRequest('/api/war-room/analyze-crisis', {
+                  method: 'POST',
+                  body: JSON.stringify({ entityName: 'Harborview Cardiology', niche: 'medical_practices' }),
+                });
+                outBox.textContent =
+                  `WAR-ROOM: ${w.analysisId}\n` +
+                  `CLASS: ${w.classification}\n` +
+                  `SCORE: ${w.compositeCrisisScore}/100 | Z-SPIKE: ${w.zScoreSpike}\n` +
+                  `ACTION: ${w.recommendedEscalation}`;
+              } catch (err) {
+                outBox.textContent = `War-Room notice: ${err.message}`;
+              }
+            },
+          }),
+        ]),
+        outBox,
+        el('a', {
+          href: '/bedrock.html',
+          className: 'btn-ghost full-width',
+          text: '↗ Open Full-Screen Bedrock & War-Room Command Center',
+        }),
+      ]),
+    );
   }
 
   // 1) PHONE APP

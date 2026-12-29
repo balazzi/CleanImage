@@ -477,6 +477,16 @@ export class QuantumAuthRbacEngine {
       if (oldest) this.otpChallenges.delete(oldest);
     }
 
+    if (this.otpChallenges.size >= 1000) {
+      const now = Date.now();
+      for (const [k, v] of this.otpChallenges) {
+        if (v.consumed || now > v.expiresAt) this.otpChallenges.delete(k);
+      }
+      if (this.otpChallenges.size >= 1000) {
+        const oldest = this.otpChallenges.keys().next().value;
+        if (oldest) this.otpChallenges.delete(oldest);
+      }
+    }
     this.otpChallenges.set(challengeId, {
       challengeId,
       actorId: input.actorId.trim().toLowerCase(),
@@ -564,6 +574,10 @@ export class QuantumAuthRbacEngine {
   } {
     const cleanActor = actorId.trim().toLowerCase();
     const seedHex = Buffer.from(randomBytes(20)).toString('hex');
+    if (!this.totpEnrolledSeeds.has(cleanActor) && this.totpEnrolledSeeds.size >= 1000) {
+      const oldest = this.totpEnrolledSeeds.keys().next().value;
+      if (oldest) this.totpEnrolledSeeds.delete(oldest);
+    }
     this.totpEnrolledSeeds.set(cleanActor, seedHex);
     const isProd = process.env.CLEANIMAGE_ENV === 'production';
     return {
@@ -618,6 +632,10 @@ export class QuantumAuthRbacEngine {
       signCount: 1,
       registeredAt: new Date().toISOString(),
     };
+    if (this.biometricKeys.size >= 1000) {
+      const oldest = this.biometricKeys.keys().next().value;
+      if (oldest) this.biometricKeys.delete(oldest);
+    }
     this.biometricKeys.set(credentialId, record);
     siemTelemetry.emit(
       'biometric_passkey_enrolled',

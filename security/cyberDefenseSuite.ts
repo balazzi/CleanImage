@@ -410,6 +410,10 @@ export class IdentityShieldEngine {
   public blockActor(actor: string, reason: string): { actor: string; reason: string; blockedAt: string } {
     const key = actor.trim().toLowerCase();
     const rec = { actor: key, reason, blockedAt: new Date().toISOString() };
+    if (!this.blockedActors.has(key) && this.blockedActors.size >= 1000) {
+      const oldest = this.blockedActors.keys().next().value;
+      if (oldest) this.blockedActors.delete(oldest);
+    }
     this.blockedActors.set(key, rec);
     siemTelemetry.emit('identity_actor_blocked', 'high', `IdentityShield blocked actor='${key}': ${reason}`);
     return rec;
@@ -505,7 +509,12 @@ export class NativeOsFirewallWaf {
 
   public blockIp(ip: string): void {
     const clean = ip.trim();
-    if (clean) this.blockedIps.add(clean);
+    if (!clean) return;
+    if (!this.blockedIps.has(clean) && this.blockedIps.size >= 2000) {
+      const oldest = this.blockedIps.values().next().value;
+      if (oldest) this.blockedIps.delete(oldest);
+    }
+    this.blockedIps.add(clean);
   }
 
   public unblockIp(ip: string): void {

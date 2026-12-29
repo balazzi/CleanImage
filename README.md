@@ -25,11 +25,12 @@
 
 - **Deterministic Multi-Store & Stripe Pricing, AI-Quantum RBAC/MFA & Quantum Physics Math (`core/pricingCatalog.ts`, `security/quantumAuthRbac.ts`, `cryptographic/quantumPhysicsMath.ts`)**: 6 deterministic USD tiers with Apple/Google/Microsoft Store SKUs and auto-create/autofill Stripe Product & Price IDs (`npm run release:stripe:catalog:dry-run`), 7-role/18-permission Quantum RBAC, Bayesian adaptive step-up, FIDO2 Biometrics, RFC 6238 TOTP, origin-bound WebOTP SMS/Email/Voice MFA, Kyber ring NTT/INTT mod 3329, Miller-Rabin/CRT, Crank-Nicolson Hamiltonian unitary evolution, and Ornstein-Uhlenbeck stability proofs.
 - **Liquid Compute P2P Mesh, EvoCrypt OTA, Self-Evolving OS, DynamicResourceOptimizer, Cyber Defense / Dark-Web / Core OS WAF & 4K/8K WebGPU/Vulkan (`orchestration/liquidMeshEvoCrypt.ts`, `orchestration/dynamicResourceOptimizer.ts`, `security/cyberDefenseSuite.ts`, `services/growthMarketingSeo.service.ts`, `platform/vulkan/`, `public/quantum-gpu-engine.js`)**: ML-DSA-signed PQC telemetry, auto-scaling consistent-hash compute mesh, tamper-rollback EvoCrypt OTA, UCB1 self-evolving defense, PID closed-loop optimizer, Anti-Virus/Malware/Ransomware/Scam/Fraud/Dark-Web removal, Identity homoglyph shield, live Core Native OS Firewall WAF, Auto SEO-ASO & Marketing, Sovereign Modules Dashboard (`/dashboard.html`) with Auto-Tips-Help, Investors Data Room (`/investors.html`), and 8 interactive SRE Runbooks (`/runbooks.html`).
+- **Bedrock Core Native OS v2.0 Microkernel, Reputation Crisis War-Room & Fluent Global Shell (`core/bedrockKernel.ts`, `services/reputationWarRoom.service.ts`, `orchestration/bedrockEcosystemOrchestrator.ts`, `public/bedrock.html`, `public/bedrock-shell.js`)**: 16-daemon microkernel supervisor with Lamport causal clocks, self-healing restarts, O(1) bounded memory hygiene, ML-DSA-65 state checkpoints & atomic rollback; Jaccard shingle + z-score coordinated brigading detector, court-ready ML-DSA-65 forensic defamation evidence vault, HIPAA/FTC-compliant multi-channel SERP displacement playbooks, cross-document view transitions, global `Ctrl+K` / `Cmd+K` `<dialog closedby="any">` Command Palette, and HMAC-signed same-origin RPC transport resilience.
 
 ## Quick Start (Requires Node.js >= 22.12 — Zero `npm install` Needed!)
 
 ```bash
-# Run all 30 TDD, SSUOE + OSHE 55-Module Rust, v1.1 Multi-Tenant/Webhooks, AST-Mutator, Core OS Antivirus, Pricing/RBAC/Math, Mesh/EvoCrypt, Cyber-WAF, Secret-Leak & Red-Team suites
+# Run all 31 TDD, Bedrock v2.0 Microkernel/War-Room, SSUOE + OSHE 55-Module Rust, v1.1 Multi-Tenant/Webhooks, AST-Mutator, Core OS Antivirus, Pricing/RBAC/Math, Mesh/EvoCrypt, Cyber-WAF, Secret-Leak & Red-Team suites
 npm test
 
 # Run Secret Leak Guard & Independent Audit Agent pre-commit scan

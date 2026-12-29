@@ -64,6 +64,15 @@ import { autonomousOsAntivirus, type DynamicAvRule } from './security/autonomous
 import { quantumTelemetryOrchestrator } from './orchestration/quantumTelemetryOrchestrator.ts';
 import { osheBridgeService } from './services/osheBridge.service.ts';
 import { multiTenantPortalService } from './services/multiTenantPortal.service.ts';
+import { bedrockKernel } from './core/bedrockKernel.ts';
+import {
+  reputationWarRoomService,
+  type CrisisSignalSample,
+} from './services/reputationWarRoom.service.ts';
+import { bedrockEcosystemOrchestrator } from './orchestration/bedrockEcosystemOrchestrator.ts';
+import type { ReputationMention } from './core/types.ts';
+
+type RpcAugmentedRequest = IncomingMessage & { __rpcRawBody?: string };
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
@@ -125,6 +134,13 @@ function sendJson(res: ServerResponse, status: number, payload: unknown): void {
 }
 
 async function readBody(req: IncomingMessage, maxBytes = 65_536): Promise<string> {
+  const rpcBody = (req as RpcAugmentedRequest).__rpcRawBody;
+  if (typeof rpcBody === 'string') {
+    if (Buffer.byteLength(rpcBody, 'utf8') > maxBytes) {
+      throw new Error('PAYLOAD_TOO_LARGE');
+    }
+    return rpcBody;
+  }
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
@@ -157,7 +173,13 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   return parsed as Record<string, unknown>;
 }
 
-function serveStaticFile(res: ServerResponse, rawUrlPath: string, cspNonce: string, isHead = false): void {
+function serveStaticFile(
+  res: ServerResponse,
+  rawUrlPath: string,
+  cspNonce: string,
+  csrfActionProof: string,
+  isHead = false,
+): void {
   let urlPath: string;
   try {
     urlPath = decodeURIComponent(rawUrlPath);
@@ -212,7 +234,20 @@ function serveStaticFile(res: ServerResponse, rawUrlPath: string, cspNonce: stri
   res.setHeader('Content-Type', MIME_TYPES[ext] ?? 'application/octet-stream');
 
   if (ext === '.html') {
-    const html = fs.readFileSync(realResolved, 'utf8').replaceAll('{{CSP_NONCE}}', cspNonce);
+    let html = fs.readFileSync(realResolved, 'utf8').replaceAll('{{CSP_NONCE}}', cspNonce);
+    if (!html.includes('name="ci-csrf"')) {
+      html = html.replace('</head>', `  <meta name="ci-csrf" content="${csrfActionProof}">\n</head>`);
+    } else {
+      html = html.replaceAll('{{CSRF_PROOF}}', csrfActionProof);
+    }
+    if (!html.includes('/bedrock-shell.js')) {
+      const shellTag = `<script nonce="${cspNonce}" defer src="/bedrock-shell.js"></script>\n  `;
+      if (html.includes('<script ')) {
+        html = html.replace('<script ', `${shellTag}<script `);
+      } else {
+        html = html.replace('</body>', `  ${shellTag}</body>`);
+      }
+    }
     res.setHeader('Cache-Control', 'no-store');
     res.statusCode = 200;
     res.end(isHead ? undefined : html);
@@ -240,8 +275,22 @@ export function createCleanImageServer(): http.Server {
       } catch {
         return sendJson(res, 400, { error: 'Malformed request URL.' });
       }
-      const pathname = parsed.pathname;
-      const method = (req.method ?? 'GET').toUpperCase();
+      let pathname = parsed.pathname;
+      let method = (req.method ?? 'GET').toUpperCase();
+
+      // Unwrap gateway-verified Zero-Trust Signed Same-Origin RPC Envelope (/api/__rpc)
+      if (method === 'GET' && pathname === '/api/__rpc') {
+        const rpcRoute = parsed.searchParams.get('route') || '';
+        const b64Body = parsed.searchParams.get('body') || '';
+        const targetParsed = new URL(rpcRoute, 'http://127.0.0.1');
+        parsed = targetParsed;
+        pathname = targetParsed.pathname;
+        method = 'POST';
+        (req as RpcAugmentedRequest).__rpcRawBody = b64Body
+          ? Buffer.from(b64Body, 'base64url').toString('utf8')
+          : '{}';
+      }
+
       securityMetrics.inc('http_requests_total');
 
       // === PROMETHEUS METRICS ===
@@ -1048,9 +1097,113 @@ export function createCleanImageServer(): http.Server {
         return sendJson(res, 200, meta);
       }
 
+      // === BEDROCK CORE NATIVE OS MICROKERNEL & UNIFIED ECOSYSTEM ORCHESTRATOR (v2.0) ===
+      if (method === 'GET' && pathname === '/api/bedrock/status') {
+        return sendJson(res, 200, bedrockEcosystemOrchestrator.getEcosystemMatrix());
+      }
+
+      if (method === 'POST' && pathname === '/api/bedrock/pulse') {
+        return sendJson(res, 200, bedrockEcosystemOrchestrator.executeEcosystemPulse());
+      }
+
+      if (method === 'POST' && pathname === '/api/bedrock/checkpoint') {
+        const body = await readJsonBody(req);
+        const label = sanitizeUserInput(String(body.label || 'OPERATOR_MANUAL_CHECKPOINT'), 64);
+        return sendJson(res, 201, bedrockKernel.createStateCheckpoint(label));
+      }
+
+      if (method === 'POST' && pathname === '/api/bedrock/rollback') {
+        const body = await readJsonBody(req);
+        const cpId = body.checkpointId ? sanitizeUserInput(String(body.checkpointId), 48) : undefined;
+        const out = bedrockKernel.rollbackToCheckpoint(cpId);
+        return sendJson(res, out.rolledBack ? 200 : 404, out);
+      }
+
+      // === REPUTATION CRISIS WAR-ROOM & COURT-READY ML-DSA FORENSIC LOCKER ===
+      if (method === 'GET' && pathname === '/api/war-room/status') {
+        return sendJson(res, 200, reputationWarRoomService.getWarRoomOverview());
+      }
+
+      if (method === 'POST' && pathname === '/api/war-room/analyze-crisis') {
+        const body = await readJsonBody(req);
+        const rawSignals = Array.isArray(body.signals) ? body.signals : [];
+        const signals: CrisisSignalSample[] = rawSignals.slice(0, 40).map((item) => {
+          const obj = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+          return {
+            authorHandle: sanitizeUserInput(String(obj.authorHandle || '@anon_handle'), 64),
+            platform: (obj.platform ? String(obj.platform) : 'google_reviews') as ReputationMention['source'],
+            content: sanitizeUserInput(String(obj.content || ''), 800),
+            rating: typeof obj.rating === 'number' ? obj.rating : 1,
+            postedMinutesAgo: typeof obj.postedMinutesAgo === 'number' ? obj.postedMinutesAgo : 12,
+          };
+        });
+        const analysis = reputationWarRoomService.analyzeCrisisBurst({
+          entityName: sanitizeUserInput(String(body.entityName || 'Protected Brand'), 120),
+          niche: (body.niche ? String(body.niche) : 'corporations') as NicheCategory,
+          signals:
+            signals.length > 0
+              ? signals
+              : [
+                  {
+                    authorHandle: '@burner_bot_901',
+                    platform: 'google_reviews',
+                    content: 'Coordinated fake review claiming fabricated fraud allegations across clone accounts.',
+                    rating: 1,
+                    postedMinutesAgo: 5,
+                  },
+                  {
+                    authorHandle: '@burner_bot_902',
+                    platform: 'google_reviews',
+                    content: 'Coordinated fake review claiming fabricated fraud allegations across clone accounts.',
+                    rating: 1,
+                    postedMinutesAgo: 8,
+                  },
+                  {
+                    authorHandle: '@anon_user_4412',
+                    platform: 'x_social',
+                    content: 'Coordinated fake review claiming fabricated fraud allegations and boycott link.',
+                    rating: 1,
+                    postedMinutesAgo: 11,
+                  },
+                ],
+        });
+        return sendJson(res, 200, analysis);
+      }
+
+      if (method === 'POST' && pathname === '/api/war-room/seal-evidence') {
+        const body = await readJsonBody(req);
+        const rawSev = String(body.severity || 'critical');
+        const severity = rawSev === 'medium' || rawSev === 'high' ? rawSev : 'critical';
+        const exhibit = reputationWarRoomService.sealForensicEvidence({
+          entityName: sanitizeUserInput(String(body.entityName || 'Protected Brand'), 120),
+          niche: (body.niche ? String(body.niche) : 'corporations') as NicheCategory,
+          platform: (body.platform ? String(body.platform) : 'google_reviews') as ReputationMention['source'],
+          authorHandle: sanitizeUserInput(String(body.authorHandle || '@hostile_actor'), 64),
+          statementExcerpt: sanitizeUserInput(String(body.statementExcerpt || 'Defamatory claim archived for dispute.'), 800),
+          severity,
+        });
+        return sendJson(res, 201, exhibit);
+      }
+
+      if (method === 'POST' && pathname === '/api/war-room/launch-recovery') {
+        const body = await readJsonBody(req);
+        const playbook = reputationWarRoomService.launchCrisisRecoveryPlaybook({
+          entityName: sanitizeUserInput(String(body.entityName || 'Protected Brand'), 120),
+          niche: (body.niche ? String(body.niche) : 'corporations') as NicheCategory,
+          platform: (body.platform ? String(body.platform) : 'google_reviews') as ReputationMention['source'],
+          crisisSummary: sanitizeUserInput(
+            String(body.crisisSummary || 'Coordinated inauthentic defamation burst targeting brand reputation.'),
+            500,
+          ),
+          currentAuthorityScore:
+            typeof body.currentAuthorityScore === 'number' ? body.currentAuthorityScore : undefined,
+        });
+        return sendJson(res, 201, playbook);
+      }
+
       // === STATIC CleanImageOS FILES ===
       if (method === 'GET' || method === 'HEAD') {
-        return serveStaticFile(res, pathname, gateway.nonce, method === 'HEAD');
+        return serveStaticFile(res, pathname, gateway.nonce, gateway.csrfActionProof, method === 'HEAD');
       }
 
       sendJson(res, 404, { error: 'Endpoint not found.' });

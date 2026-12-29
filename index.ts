@@ -76,6 +76,10 @@ export {
   MultiTenantPortalService,
   validateWebhookUrlSafe,
 } from './services/multiTenantPortal.service.ts';
+export { bedrockKernel, BedrockCoreKernel } from './core/bedrockKernel.ts';
+export { reputationWarRoomService, ReputationWarRoomService } from './services/reputationWarRoom.service.ts';
+export { bedrockEcosystemOrchestrator, BedrockEcosystemOrchestrator } from './orchestration/bedrockEcosystemOrchestrator.ts';
+export { mintGatewayCsrfProof, verifyGatewayCsrfProof } from './protocols/apiGatewayPQC.ts';
 export { createCleanImageServer, startCleanImageServer };
 
 // Auto-launch server when executed directly via `node --experimental-strip-types index.ts`

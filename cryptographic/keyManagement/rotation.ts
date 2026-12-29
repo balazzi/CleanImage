@@ -27,6 +27,7 @@ export class KeyRotationManager {
       purpose,
       rotatedAt: Date.now(),
     });
+    if (this.history.length > 500) this.history.shift();
     return next;
   }
 

@@ -253,6 +253,7 @@ export class ReputationManagementService {
       createdAt: Date.now(),
     };
     this.campaigns.unshift(campaign);
+    if (this.campaigns.length > 50) this.campaigns.pop();
     return campaign;
   }
 }

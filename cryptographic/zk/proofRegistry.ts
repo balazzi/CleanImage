@@ -10,6 +10,10 @@ export class ZKProofRegistry {
 
   public register(proof: ZKProof): boolean {
     if (!verifyZKProof(proof)) return false;
+    if (!this.store.has(proof.proofId) && this.store.size >= 1000) {
+      const oldest = this.store.keys().next().value;
+      if (oldest) this.store.delete(oldest);
+    }
     this.store.set(proof.proofId, Object.freeze(proof));
     return true;
   }

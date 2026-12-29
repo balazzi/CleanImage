@@ -149,12 +149,18 @@ export class MLDSA implements SignatureInterface {
       const rho = publicKey.subarray(0, 32);
       const t = bytesToI32(publicKey, 32, POLY_LEN);
       const edPubLen = publicKey[32 + POLY_LEN * 4] | (publicKey[32 + POLY_LEN * 4 + 1] << 8);
+      if (32 + POLY_LEN * 4 + 2 + edPubLen !== publicKey.length) return false;
       const edPubDer = publicKey.subarray(32 + POLY_LEN * 4 + 2, 32 + POLY_LEN * 4 + 2 + edPubLen);
 
       const cHash = signature.subarray(0, 32);
       const z = bytesToI32(signature, 32, POLY_LEN);
       const zBytes = signature.subarray(32, 32 + POLY_LEN * 4);
       const bindSig = signature.subarray(32 + POLY_LEN * 4);
+
+      // Reject non-canonical lattice coefficients (prevents z + k*Q malleability and float overflow)
+      for (let i = 0; i < POLY_LEN; i++) {
+        if (z[i] < 0 || z[i] >= MLDSA_Q || t[i] < 0 || t[i] >= MLDSA_Q) return false;
+      }
 
       const a = sampleLatticePoly(rho, 1);
       const c = new Int32Array(POLY_LEN);

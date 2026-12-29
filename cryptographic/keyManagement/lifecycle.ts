@@ -36,6 +36,26 @@ export class KeyLifecycleManager {
       createdAt: now,
       expiresAt: now + ttlHours * 3600_000,
     };
+    if (this.records.size >= 500) {
+      for (const [oldId, oldRec] of this.records) {
+        if (oldRec.state === 'retired' || oldRec.state === 'destroyed') {
+          const oldMat = this.rawKeys.get(oldId);
+          if (oldMat) zeroize(oldMat);
+          this.rawKeys.delete(oldId);
+          this.records.delete(oldId);
+          break;
+        }
+      }
+      if (this.records.size >= 500) {
+        const firstId = this.records.keys().next().value;
+        if (firstId) {
+          const oldMat = this.rawKeys.get(firstId);
+          if (oldMat) zeroize(oldMat);
+          this.rawKeys.delete(firstId);
+          this.records.delete(firstId);
+        }
+      }
+    }
     this.records.set(keyId, record);
     this.rawKeys.set(keyId, material);
     return { ...record };

@@ -435,3 +435,58 @@
     padding: 14px 14px 48px;
   }
 }
+
+/* ==================== BEDROCK 16-DAEMON PROCESS MATRIX ==================== */
+.ci-daemon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ci-daemon-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(5, 10, 18, 0.88);
+  border: 1px solid var(--border-subtle);
+}
+
+.ci-daemon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+}
+
+.ci-daemon-pid {
+  color: var(--accent-cyan);
+}
+
+.ci-daemon-state {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
+  font-weight: 700;
+}
+
+.ci-daemon-state.is-ok {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--accent-emerald);
+}
+
+.ci-daemon-title {
+  font-size: 0.82rem;
+  color: #ffffff;
+}
+
+.ci-daemon-meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}

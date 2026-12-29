@@ -17,7 +17,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 DIST_DIR="${REPO_ROOT}/dist"
 
 MODE="dry-run"
-RELEASE_VERSION="v1.0.0"
+RELEASE_VERSION="v3.0.0"
 SKIP_TESTS=0
 
 for arg in "$@"; do
@@ -167,8 +167,17 @@ import { ssuoeBridgeService } from './services/ssuoeBridge.service.ts';
 const targets = [
   'index.ts',
   'server.ts',
+  'core/bedrockKernel.ts',
+  'services/reputationWarRoom.service.ts',
+  'orchestration/bedrockEcosystemOrchestrator.ts',
+  'cryptographic/evocryptV3Engine.ts',
+  'crates/ssuoe-core/src/evocrypt_v3.rs',
   'public/index.html',
   'public/app.js',
+  'public/bedrock.html',
+  'public/bedrock.js',
+  'public/bedrock-shell.js',
+  'public/portal.html',
   'public/styles.css',
   'public/enterprise.css',
   'public/legal.html',

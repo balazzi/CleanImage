@@ -109,7 +109,7 @@ export function loadZeroTrustConfig(env: Record<string, string | undefined> = pr
   return Object.freeze({
     appName: env.CLEANIMAGE_BRAND || 'CleanImage',
     osName: env.CLEANIMAGE_OS_NAME || 'CleanImageOS',
-    version: '1.0.0',
+    version: '3.0.0',
     environment,
     host: env.CLEANIMAGE_HOST || '127.0.0.1',
     port: Number(env.CLEANIMAGE_PORT || 8787),

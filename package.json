@@ -1,7 +1,7 @@
 {
   "name": "cleanimage",
-  "version": "1.0.0",
-  "description": "CleanImage + SSUOE v4.0 — Zero-Dependency AI-Quantum Reputation Management, Rust #![no_std] FIPS 203/204/205 PQC Fortress, 20-Agent Swarm & CleanImageOS",
+  "version": "3.0.0",
+  "description": "CleanImage v3.0.0 — Zero-Dependency Bedrock Core Native OS, EvoCrypt v3.0 Symplectic/GF(3329)/GF(257), SSUOE v4.0 & OSHE 55-Module Rust #![no_std] FIPS 203/204/205 PQC Fortress & 20-Agent Swarm",
   "type": "module",
   "main": "index.ts",
   "engines": {

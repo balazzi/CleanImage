@@ -58,3 +58,6 @@ npm run release:one-click
 
 ## Configuration
 Copy `.env.example` to `.env` to optionally enable live AI providers, Stripe Checkout, Supabase PostgREST, HashiCorp Vault, PKCS#11 HSM, or Qiskit/Cirq endpoints. With zero credentials set, CleanImage runs 100% locally in sovereign zero-dependency mode with zero hardcoded secrets.
+
+### Phone / LAN access
+Run `CLEANIMAGE_HOST=0.0.0.0 npm start`, then open `http://<computer-LAN-IP>:8787` on a phone on the same Wi-Fi. Private-range (RFC1918) Host headers are accepted; set `CLEANIMAGE_PUBLIC_ORIGIN` (https) for public hosting.

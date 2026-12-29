@@ -49,10 +49,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname === '/metrics') return;
 
-  const isHtmlNav =
-    event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
+  const isLiveCodeOrHtml =
+    event.request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.js');
 
-  if (isHtmlNav) {
+  if (isLiveCodeOrHtml) {
     // Network-First for HTML pages guarantees fresh per-request CSP nonces while online
     event.respondWith(
       fetch(event.request)

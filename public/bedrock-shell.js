@@ -28,15 +28,39 @@
     return meta ? meta.getAttribute('content') || '' : '';
   }
 
-  // 1. Transparent Zero-Trust Same-Origin Signed RPC Fallback for POST-blocking preview sandboxes
+  if (typeof caches !== 'undefined' && caches && typeof caches.keys === 'function') {
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== 'cleanimage-os-v5').map((k) => caches.delete(k))))
+      .catch(() => {});
+  }
+  if ('serviceWorker' in navigator && navigator.serviceWorker) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => {
+        regs.forEach((r) => r.update().catch(() => {}));
+      })
+      .catch(() => {});
+  }
+
+  // 1. Transparent Zero-Trust Same-Origin Retry + Signed RPC Fallback for proxy/loopback 403s
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async function bedrockFetch(input, init) {
-    const res = await nativeFetch(input, init);
+    let res = await nativeFetch(input, init);
     try {
+      if (res.status !== 403 || (res.headers && res.headers.get('x-cleanimage-zerotrust'))) {
+        return res;
+      }
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        res = await nativeFetch(input, init);
+        if (res.status !== 403 || (res.headers && res.headers.get('x-cleanimage-zerotrust'))) {
+          return res;
+        }
+      }
+
       const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-      if (method !== 'POST' || res.status !== 403) return res;
-      // Only fallback if the 403 came from an intermediate read-only proxy (lacks our server header)
-      if (res.headers && res.headers.get('x-cleanimage-zerotrust')) return res;
+      if (method !== 'POST') return res;
 
       const rawUrl = typeof input === 'string' ? input : input && input.url ? input.url : '';
       const parsed = new URL(rawUrl, window.location.origin);

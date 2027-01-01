@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "locale": "ar",
+    "direction": "rtl"
+  },
+  "app": {
+    "title": "CleanImageOS",
+    "tagline": "حصن السمعة والدفاع السيبراني ما بعد الكم"
+  },
+  "mentions": {
+    "count_one": "إشارة واحدة خاضعة للمراقبة",
+    "count_other": "{{count}} إشارات خاضعة للمراقبة"
+  },
+  "actions": {
+    "run_audit": "تشغيل تدقيق الأمان",
+    "export_data": "تصدير بيانات الحساب",
+    "delete_account": "حذف الحساب"
+  }
+}

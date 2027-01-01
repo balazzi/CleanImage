@@ -1,0 +1,16 @@
+version: 1
+services:
+  - name: edge-worker
+    slos:
+      - { id: availability, target: 99.9, window: 30d, sli: "non_5xx_requests / total_requests" }
+      - { id: latency_p95,  target: 99.0, window: 30d, sli: "p95_duration_ms < 250" }
+  - name: cleanimage-os-core
+    slos:
+      - { id: availability, target: 99.95, window: 30d, sli: "health_ok / health_probes" }
+      - { id: pqc_verify_p99, target: 99.5, window: 30d, sli: "mldsa87_verify_ms < 50" }
+  - name: supabase-rls
+    slos:
+      - { id: availability, target: 99.9, window: 30d, sli: "successful_queries / total_queries" }
+  - name: stripe-webhooks
+    slos:
+      - { id: delivery_success, target: 99.95, window: 30d, sli: "processed_events / received_events" }

@@ -1,0 +1,32 @@
+vendors:
+  - name: Stripe
+    purpose: Subscription billing & SAQ-A checkout
+    data_shared: [email, payment_method_token, amount_cents]
+    dpa_signed: true
+    soc2: true
+    gdpr_compliant: true
+    review_date: "2026-12-31"
+
+  - name: Supabase
+    purpose: PostgreSQL + Row-Level Security persistence & auth
+    data_shared: [tenant_metadata, encrypted_audit_records]
+    dpa_signed: true
+    soc2: true
+    gdpr_compliant: true
+    review_date: "2026-12-31"
+
+  - name: Cloudflare
+    purpose: Edge Workers telemetry sink, R2 WORM storage & CDN
+    data_shared: [ip_hash, attested_telemetry_envelopes]
+    dpa_signed: true
+    soc2: true
+    gdpr_compliant: true
+    review_date: "2026-12-31"
+
+  - name: Sentry
+    purpose: Optional crash & symbol triage (PII scrubbed)
+    data_shared: [stack_traces, platform_metadata]
+    dpa_signed: true
+    soc2: true
+    gdpr_compliant: true
+    review_date: "2026-12-31"

@@ -1,0 +1,32 @@
+[package]
+name = "cleanimage-fuzz"
+version = "3.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+ssuoe-core = { path = "../crates/ssuoe-core" }
+ssuoe-ffi-sdk = { path = "../crates/ssuoe-ffi-sdk" }
+
+[[bin]]
+name = "webhook_payload"
+path = "fuzz_targets/webhook_payload.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ipc_command"
+path = "fuzz_targets/ipc_command.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "config_parser"
+path = "fuzz_targets/config_parser.rs"
+test = false
+doc = false

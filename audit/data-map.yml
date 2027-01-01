@@ -1,0 +1,6 @@
+data_inventory:
+  - { table: profiles,                 contains_pii: true,  fields: [email, name, phone],                  retention_days: 365,  lawful_basis: contract,             exportable: true,  deletable: true }
+  - { table: monitored_mentions,       contains_pii: false, fields: [entity_name, niche, status],          retention_days: 730,  lawful_basis: legitimate_interest,  exportable: true,  deletable: true }
+  - { table: orders,                   contains_pii: false, fields: [user_id, amount_cents, status],       retention_days: 2555, lawful_basis: legal_obligation,     exportable: true,  deletable: false }
+  - { table: audit_logs,               contains_pii: true,  fields: [actor_id, ip, user_agent],            retention_days: 730,  lawful_basis: legitimate_interest,  exportable: true,  deletable: true }
+  - { table: ssuoe_host_attestations,  contains_pii: false, fields: [tenant_id, host_app_id, event_hash],  retention_days: 2555, lawful_basis: legal_obligation,     exportable: true,  deletable: false }

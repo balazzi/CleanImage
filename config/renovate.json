@@ -1,0 +1,19 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":automergeMinor",
+    "security:openssf-scorecard"
+  ],
+  "schedule": ["before 6am on Monday"],
+  "vulnerabilityAlerts": { "labels": ["security"], "automerge": false },
+  "packageRules": [
+    { "matchUpdateTypes": ["patch"], "matchCurrentVersion": "!/^0/", "automerge": true },
+    { "matchPackagePatterns": ["^@tauri-apps/", "^@capacitor/"], "groupName": "framework", "automerge": false },
+    { "matchManagers": ["github-actions"], "pinDigests": true, "automerge": false },
+    { "matchDatasources": ["crate"], "matchUpdateTypes": ["major"], "automerge": false, "labels": ["rust", "major"] }
+  ],
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on the first day of the month"] }
+}

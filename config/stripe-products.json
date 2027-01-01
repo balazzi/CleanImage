@@ -1,0 +1,16 @@
+{
+  "products": [
+    { "id": "free_review_monthly",   "amount_cents": 0 },
+    { "id": "free_review_annual",    "amount_cents": 0 },
+    { "id": "starter_monthly",       "amount_cents": 9900 },
+    { "id": "starter_annual",        "amount_cents": 94800 },
+    { "id": "executive_monthly",     "amount_cents": 29900 },
+    { "id": "executive_annual",      "amount_cents": 286800 },
+    { "id": "enterprise_monthly",    "amount_cents": 89900 },
+    { "id": "enterprise_annual",     "amount_cents": 862800 },
+    { "id": "vip_monthly",           "amount_cents": 249900 },
+    { "id": "vip_annual",            "amount_cents": 2398800 },
+    { "id": "sovereign_gov_monthly", "amount_cents": 750000 },
+    { "id": "sovereign_gov_annual",  "amount_cents": 7200000 }
+  ]
+}

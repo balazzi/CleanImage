@@ -12,6 +12,10 @@ packages/*/dist/
 build/
 coverage/
 .wrangler/
+artifacts/
+control-plane/state/
+control-plane/simulate/results/
+control-plane/reports/*.json
 
 # Sensitive key material, env files & local ceremony sandboxes (NEVER commit)
 .env

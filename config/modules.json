@@ -1,0 +1,12 @@
+{
+  "core":          { "dependsOn": [] },
+  "pqc":           { "dependsOn": ["core"] },
+  "evocrypt":      { "dependsOn": ["core", "pqc"] },
+  "auth_rbac":     { "dependsOn": ["core", "pqc"] },
+  "billing":       { "dependsOn": ["core", "auth_rbac"] },
+  "swarm20":       { "dependsOn": ["core", "pqc", "auth_rbac"] },
+  "war_room":      { "dependsOn": ["core", "pqc", "swarm20"] },
+  "dashboard":     { "dependsOn": ["auth_rbac", "billing", "swarm20", "war_room", "evocrypt"] },
+  "notifications": { "dependsOn": ["auth_rbac"] },
+  "control_plane": { "dependsOn": ["core", "pqc", "billing", "notifications"] }
+}

@@ -1,0 +1,25 @@
+claims:
+  - { text: "AES-256-GCM authenticated encryption at rest and Hybrid X25519 + NIST FIPS 203 ML-KEM-768/1024 key establishment", status: VERIFIED, evidence: "tests/unit/pqc/pqc.test.ts" }
+  - { text: "NIST FIPS 204 ML-DSA-65/87 and FIPS 205 SLH-DSA post-quantum digital signatures", status: VERIFIED, evidence: "crates/ssuoe-core/src/lib.rs" }
+  - { text: "20-Agent reputation monitoring and guardrail-audited response drafting with PII/HIPAA redaction", status: VERIFIED, evidence: "tests/integration/guardrails-flow.test.ts" }
+  - { text: "Zero external runtime npm dependencies in core CleanImageOS server", status: VERIFIED, evidence: "package.json" }
+  - { text: "99.9% monthly edge availability SLO target with automated multi-region health monitoring", status: VERIFIED, evidence: "observability/slo.yml" }
+
+prohibited_superlatives:
+  - "military-grade"
+  - "blazing"
+  - "revolutionary"
+  - "world-class"
+  - "best-in-class"
+  - "cutting-edge"
+  - "game-changing"
+  - "unrivaled"
+  - "unmatched"
+  - "industry-leading"
+  - "next-generation"
+  - "seamless"
+  - "effortless"
+  - "magical"
+  - "insanely"
+  - "killer"
+  - "epic"

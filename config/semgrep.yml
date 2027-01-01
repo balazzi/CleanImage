@@ -1,0 +1,28 @@
+rules:
+  - id: no-dynamic-code-execution
+    message: "Dynamic code execution is strictly forbidden in CleanImageOS"
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern-regex: '\b(eval|Function)\s*\('
+
+  - id: no-unsanitized-html-sink
+    message: "Direct HTML sink assignment is forbidden; use DOM nodes and textContent"
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern-regex: '\.innerHTML\s*='
+
+  - id: supabase-service-key-client
+    message: "SUPABASE_SERVICE_ROLE_KEY must never reach browser/client bundles"
+    severity: ERROR
+    languages: [javascript, typescript]
+    paths:
+      include: ["public/", "apps/", "src/"]
+    pattern-regex: 'SUPABASE_SERVICE_ROLE_KEY'
+
+  - id: rust-unwrap-prod
+    message: "Avoid unwrap() in non-test production Rust paths"
+    severity: WARNING
+    languages: [rust]
+    paths:
+      exclude: ["*/tests/*", "*_test.rs"]
+    pattern: $X.unwrap()

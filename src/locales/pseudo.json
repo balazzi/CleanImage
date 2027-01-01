@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "locale": "pseudo",
+    "direction": "ltr"
+  },
+  "app": {
+    "title": "[ÇléáñÍmágéÓS]",
+    "tagline": "[Póst-Qúáñtúm Répútátíóñ & Çybér Déféñsé Fórtréss]"
+  },
+  "mentions": {
+    "count_one": "[1 móñítóréd méñtíóñ]",
+    "count_other": "[{{count}} móñítóréd méñtíóñs]"
+  },
+  "actions": {
+    "run_audit": "[Rúñ Séçúríty Áúdít]",
+    "export_data": "[Éxpórt Áççóúñt Dátá]",
+    "delete_account": "[Délété Áççóúñt]"
+  }
+}

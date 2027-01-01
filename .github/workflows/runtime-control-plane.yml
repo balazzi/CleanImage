@@ -1,0 +1,62 @@
+name: CleanImage Runtime Control Plane Loop & Approval Dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Control plane operation (evaluate_loop | approve_action | weekly_report)"
+        required: true
+        default: "evaluate_loop"
+      action_id:
+        description: "Pending action_id when mode=approve_action"
+        required: false
+        default: ""
+      approver_role:
+        description: "RBAC role (security_lead | devops_lead | executive)"
+        required: false
+        default: "security_lead"
+      verdict:
+        description: "Approval decision (APPROVE | REJECT)"
+        required: false
+        default: "APPROVE"
+
+permissions:
+  contents: read
+
+jobs:
+  control-plane-dispatch:
+    name: Runtime Governance Control Plane Dispatch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Telemetry Ingest, Policy Evaluator, Executor & Escalation
+        if: ${{ inputs.mode == 'evaluate_loop' || inputs.mode == '' }}
+        run: |
+          bash control-plane/ingest/run-all.sh
+          node control-plane/policies/evaluate.mjs
+          node control-plane/actions/executor.mjs
+          node control-plane/notify/escalate.mjs
+          node control-plane/ledger/verify.mjs
+
+      - name: Process RBAC Human Approval Decision
+        if: ${{ inputs.mode == 'approve_action' && inputs.action_id != '' }}
+        env:
+          APPROVER_ROLE: ${{ inputs.approver_role }}
+          APPROVER_ID: ${{ github.actor }}
+        run: |
+          node control-plane/actions/approve.mjs "${{ inputs.action_id }}" "${{ inputs.verdict }}"
+          node control-plane/ledger/verify.mjs
+
+      - name: Generate Weekly Governance & Effectiveness Reports
+        if: ${{ inputs.mode == 'weekly_report' }}
+        run: |
+          bash control-plane/ingest/run-all.sh
+          node control-plane/reports/weekly-review.mjs
+          node control-plane/reports/action-effectiveness.mjs

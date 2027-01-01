@@ -1,0 +1,12 @@
+*                            @balazzi
+/.github/                    @balazzi
+/config/                     @balazzi
+/audit/                      @balazzi
+/control-plane/              @balazzi
+/crates/                     @balazzi
+/cryptographic/              @balazzi
+/evocrypt/                   @balazzi
+/pqc/                        @balazzi
+/security/                   @balazzi
+/edge/                       @balazzi
+/supabase/migrations/        @balazzi

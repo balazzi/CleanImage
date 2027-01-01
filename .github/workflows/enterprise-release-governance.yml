@@ -1,0 +1,48 @@
+name: CleanImage Enterprise 29-Gate Release & Chaos Governance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-governance-and-control-plane:
+    name: 29-Step Release Program, 8 Chaos Scenarios & Rust Fuzz Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Gitleaks CLI
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gitleaks
+
+      - name: Execute 29-Step Enterprise Pre-Deployment Release Program (39 Gates)
+        run: bash scripts/release-all.sh 3.0.0
+
+      - name: Execute All 8 Runtime Control Plane Chaos Scenarios (12 AST Policies)
+        run: bash control-plane/simulate/run-all.sh
+
+      - name: Execute Closed-Loop Telemetry Ingest, Policy Evaluation, Execution & Dual-Hash Ledger Verification
+        run: |
+          bash control-plane/ingest/run-all.sh
+          node control-plane/policies/evaluate.mjs
+          node control-plane/actions/executor.mjs
+          node control-plane/ledger/verify.mjs
+          node control-plane/reports/weekly-review.mjs
+          node control-plane/reports/action-effectiveness.mjs
+
+      - name: Run Zero-External-Crate Rust Fuzz Targets Smoke Suite
+        run: npm run fuzz:smoke

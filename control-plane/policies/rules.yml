@@ -1,0 +1,102 @@
+version: 1
+policies:
+  # ==========================================================================
+  # TIER 1 — Autonomous Low-Blast-Radius Mitigations (Auto-Execute + Ledger)
+  # ==========================================================================
+  - id: purge-cache-on-error-spike
+    description: "Purge stale edge KV/CDN cache when 5xx error rate rises between 2% and 5%"
+    tier: 1
+    when: "metrics.edge_error_rate > 0.02 and metrics.edge_error_rate <= 0.05"
+    action: "purge_edge_cache"
+    cooldown_minutes: 15
+
+  - id: tighten-rate-limit-on-ddos
+    description: "Engage strict edge WAF rate limiting during volumetric RPS floods"
+    tier: 1
+    when: "metrics.edge_rps > 5000"
+    action: "tighten_edge_rate_limit"
+    cooldown_minutes: 15
+
+  - id: disable-ai-on-cost-spike
+    description: "Pause non-essential AI assistant feature flag when hourly burn exceeds budget"
+    tier: 1
+    when: "metrics.cost_burn_rate > 50"
+    action: "disable_flag:ai_assistant"
+    cooldown_minutes: 30
+
+  # ==========================================================================
+  # TIER 2 — Autonomous Containment + On-Call Alerting
+  # ==========================================================================
+  - id: rollback-canary-on-error
+    description: "Abort canary deployment when statistical Z-score exceeds 99% confidence threshold"
+    tier: 2
+    when: "metrics.canary_error_z > 2.58 and metrics.edge_error_rate > 0.01"
+    action: "canary_rollback"
+    cooldown_minutes: 30
+
+  - id: failover-region-on-health-loss
+    description: "Shift traffic away from degraded region when regional health drops below 50%"
+    tier: 2
+    when: "metrics.region_health < 0.5"
+    action: "region_failover"
+    cooldown_minutes: 30
+
+  - id: throttle-on-rls-attack
+    description: "Throttle suspicious tenants/IPs when Supabase RLS denials spike above 50/min"
+    tier: 2
+    when: "metrics.rls_denial_rate > 50"
+    action: "throttle_api_gateway"
+    cooldown_minutes: 15
+
+  - id: rollback-on-crash-spike
+    description: "Halt and roll back client release when crash volume exceeds 100 events/window"
+    tier: 2
+    when: "metrics.crash_rate > 100"
+    action: "rollback_client_release"
+    cooldown_minutes: 60
+
+  # ==========================================================================
+  # TIER 3 — High-Impact Actions Queued for security_lead / devops_lead Approval
+  # ==========================================================================
+  - id: full-rollback-on-outage
+    description: "Full multi-region production rollback when global 5xx error rate exceeds 5%"
+    tier: 3
+    when: "metrics.edge_error_rate > 0.05"
+    action: "full_production_rollback"
+    approver_role: "security_lead"
+    cooldown_minutes: 60
+
+  - id: kill-switch-signups
+    description: "Engage signup kill-switch during coordinated botnet account creation wave"
+    tier: 3
+    when: "metrics.signup_rate > 1000 and metrics.abuse_score > 0.8"
+    action: "disable_flag:public_signups"
+    approver_role: "security_lead"
+    cooldown_minutes: 60
+
+  - id: failover-db
+    description: "Promote read-replica database when primary connection saturation exceeds 95%"
+    tier: 3
+    when: "metrics.db_conn_saturation > 0.95"
+    action: "promote_db_replica"
+    approver_role: "security_lead"
+    cooldown_minutes: 120
+
+  # ==========================================================================
+  # TIER 4 — Sovereign Emergency Freeze Queued for Executive Approval
+  # ==========================================================================
+  - id: disable-payments
+    description: "Freeze Stripe checkout & payouts when card-testing fraud score exceeds 0.90"
+    tier: 4
+    when: "metrics.stripe_fraud_score > 0.9"
+    action: "disable_flag:checkout_v2"
+    approver_role: "executive"
+    cooldown_minutes: 120
+
+  - id: account-lockout
+    description: "Revoke all active sessions & enable maintenance banner on confirmed breach"
+    tier: 4
+    when: "metrics.breach_confirmed == 1"
+    action: "global_account_lockout"
+    approver_role: "executive"
+    cooldown_minutes: 240

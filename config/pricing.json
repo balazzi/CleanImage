@@ -1,0 +1,16 @@
+{
+  "tiers": [
+    { "id": "free_review_monthly",   "tierId": "free_review",   "cycle": "monthly", "amount_cents": 0,       "currency": "usd" },
+    { "id": "free_review_annual",    "tierId": "free_review",   "cycle": "annual",  "amount_cents": 0,       "currency": "usd" },
+    { "id": "starter_monthly",       "tierId": "starter",       "cycle": "monthly", "amount_cents": 9900,    "currency": "usd" },
+    { "id": "starter_annual",        "tierId": "starter",       "cycle": "annual",  "amount_cents": 94800,   "currency": "usd" },
+    { "id": "executive_monthly",     "tierId": "executive",     "cycle": "monthly", "amount_cents": 29900,   "currency": "usd" },
+    { "id": "executive_annual",      "tierId": "executive",     "cycle": "annual",  "amount_cents": 286800,  "currency": "usd" },
+    { "id": "enterprise_monthly",    "tierId": "enterprise",    "cycle": "monthly", "amount_cents": 89900,   "currency": "usd" },
+    { "id": "enterprise_annual",     "tierId": "enterprise",    "cycle": "annual",  "amount_cents": 862800,  "currency": "usd" },
+    { "id": "vip_monthly",           "tierId": "vip",           "cycle": "monthly", "amount_cents": 249900,  "currency": "usd" },
+    { "id": "vip_annual",            "tierId": "vip",           "cycle": "annual",  "amount_cents": 2398800, "currency": "usd" },
+    { "id": "sovereign_gov_monthly", "tierId": "sovereign_gov", "cycle": "monthly", "amount_cents": 750000,  "currency": "usd" },
+    { "id": "sovereign_gov_annual",  "tierId": "sovereign_gov", "cycle": "annual",  "amount_cents": 7200000, "currency": "usd" }
+  ]
+}

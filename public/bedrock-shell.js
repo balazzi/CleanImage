@@ -229,6 +229,17 @@
       format: (d) =>
         `AV SWEEP ${d.sweepId} | Clean=${d.cleanFiles}/${d.filesChecked} | Suspicious=${d.suspiciousFiles} | Root=${String(d.fileIntegrityRootSha3).slice(0, 20)}…`,
     },
+    {
+      id: 'act-control-plane-sim',
+      group: 'Live Kernel Actions',
+      icon: '🧭',
+      title: 'Run 4-Tier Runtime Governance Control Plane 8-Scenario Chaos Matrix',
+      detail: 'Verifies all 12 zero-eval AST production policies across Tiers 1–4 & dual-hash ledger',
+      api: '/api/control-plane/simulate',
+      body: { scenarioId: 'all' },
+      format: (d) =>
+        `CONTROL PLANE VERIFIED=${d.allPassed} (${d.passedScenarios}/${d.totalScenarios} Chaos Scenarios Passed across 12 AST Policies)`,
+    },
   ];
 
   function mountBedrockShell() {

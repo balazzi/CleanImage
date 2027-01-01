@@ -1,0 +1,6 @@
+switches:
+  - { id: disable_signups,    env: FEATURE_SIGNUPS_ENABLED,  default: true,  owner: product }
+  - { id: disable_payments,   env: FEATURE_PAYMENTS_ENABLED, default: true,  owner: backend }
+  - { id: disable_ai,         env: FEATURE_AI_ENABLED,       default: true,  owner: ml }
+  - { id: read_only_mode,     env: FEATURE_READ_ONLY,        default: false, owner: backend }
+  - { id: maintenance_banner, env: FEATURE_MAINTENANCE,      default: false, owner: product }

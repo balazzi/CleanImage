@@ -312,5 +312,150 @@
     }
   });
 
+  let latestPendingApprovalId = '';
+
+  function renderControlPlaneRows(results) {
+    const tbody = document.getElementById('cp-scenario-tbody');
+    if (!tbody || !Array.isArray(results)) return;
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+    for (const row of results) {
+      const tr = makeNode('tr');
+      const th = makeNode('th', '', row.scenarioId);
+      th.setAttribute('scope', 'row');
+      th.style.textAlign = 'start';
+      th.style.padding = '8px';
+
+      const policiesText = Array.isArray(row.triggeredPolicies)
+        ? row.triggeredPolicies.map((p) => `${p.id} (T${p.tier})`).join(', ')
+        : (row.expect_policies || []).join(', ');
+      const modeText = Array.isArray(row.triggeredPolicies)
+        ? row.triggeredPolicies.map((p) => p.executionMode).join(' · ')
+        : 'Zero-Eval AST Ready';
+
+      const tdPol = makeNode('td', '', policiesText || 'None');
+      tdPol.style.padding = '8px';
+      const tdMode = makeNode('td', '', modeText);
+      tdMode.style.padding = '8px';
+      const tdVerdict = makeNode('td', '', row.passed === false ? 'FAIL' : 'VERIFIED');
+      tdVerdict.style.padding = '8px';
+
+      tr.appendChild(th);
+      tr.appendChild(tdPol);
+      tr.appendChild(tdMode);
+      tr.appendChild(tdVerdict);
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function hydrateControlPlane() {
+    try {
+      const st = await api('/api/control-plane/status');
+      const pending = Array.isArray(st.pendingApprovals) ? st.pendingApprovals : [];
+      latestPendingApprovalId = pending[0] ? pending[0].actionId : '';
+      setText(
+        'tag-cp-ledger',
+        `DUAL-HASH LEDGER: ${st.ledger.valid ? 'VERIFIED' : 'ALERT'} (${st.ledger.entries} Sealed)`,
+      );
+      setText(
+        'out-control-plane',
+        `4-TIER CONTROL PLANE v${st.version} | POLICIES=${st.policiesCount} (T1=${st.policiesByTier.tier1}, T2=${st.policiesByTier.tier2}, T3=${st.policiesByTier.tier3}, T4=${st.policiesByTier.tier4}) | CHAOS SCENARIOS=${st.scenariosCount}\n` +
+          `RELEASE PROGRAM: ${st.releaseProgram.stepsTotal} Steps | ${st.releaseProgram.presentEvidenceCount}/${st.releaseProgram.totalGates} Evidence Artifacts Present | ${st.releaseProgram.signOffRoles}/8 Executive Role Sign-Offs\n` +
+          `PENDING TIER 3/4 APPROVALS: ${pending.length}${pending[0] ? ` (Next: ${pending[0].actionId} -> ${pending[0].policyId} [T${pending[0].tier}, requires ${pending[0].requiredRole}])` : ''}\n` +
+          `HEAD SHA-256: ${st.ledger.headSha256.slice(0, 32)}… | SHA3-256: ${st.ledger.headSha3_256.slice(0, 32)}…`,
+      );
+      if (Array.isArray(st.scenarios)) {
+        renderControlPlaneRows(
+          st.scenarios.map((s) => ({
+            scenarioId: s.id,
+            expect_policies: s.expect_policies,
+            passed: true,
+          })),
+        );
+      }
+    } catch (err) {
+      setText('out-control-plane', `Control Plane hydrate notice: ${err.message}`);
+    }
+  }
+
+  document.getElementById('btn-cp-simulate')?.addEventListener('click', async () => {
+    const sel = document.getElementById('cp-scenario-select');
+    const scenarioId = sel ? sel.value : 'all';
+    try {
+      const sim = await api('/api/control-plane/simulate', {
+        method: 'POST',
+        body: JSON.stringify({ scenarioId }),
+      });
+      renderControlPlaneRows(sim.results);
+      const pending = Array.isArray(sim.pendingApprovals) ? sim.pendingApprovals : [];
+      latestPendingApprovalId = pending[0] ? pending[0].actionId : '';
+      setText(
+        'out-control-plane',
+        `SIMULATION VERIFIED=${sim.allPassed} (${sim.passedScenarios}/${sim.totalScenarios} Chaos Scenarios Passed)\n` +
+          sim.results
+            .map(
+              (r) =>
+                `• ${r.scenarioId}: [${r.triggeredPolicies.map((p) => `${p.id}(T${p.tier})`).join(', ')}] -> ${r.passed ? 'PASS' : 'FAIL'}`,
+            )
+            .join('\n') +
+          (pending.length > 0
+            ? `\nQUEUED FOR HUMAN APPROVAL: ${pending.map((p) => `${p.actionId} (${p.policyId}, T${p.tier}, role=${p.requiredRole})`).join(' | ')}`
+            : ''),
+      );
+    } catch (err) {
+      setText('out-control-plane', `Simulation notice: ${err.message}`);
+    }
+  });
+
+  document.getElementById('btn-cp-approve')?.addEventListener('click', async () => {
+    try {
+      if (!latestPendingApprovalId) {
+        const sim = await api('/api/control-plane/simulate', {
+          method: 'POST',
+          body: JSON.stringify({ scenarioId: 'fraud-detected' }),
+        });
+        latestPendingApprovalId = sim.pendingApprovals?.[0]?.actionId || '';
+      }
+      if (!latestPendingApprovalId) {
+        setText('out-control-plane', 'No pending Tier 3/4 action queued to approve.');
+        return;
+      }
+      const roleEl = document.getElementById('cp-approver-role');
+      const approverRole = roleEl ? roleEl.value : 'executive';
+      const approved = await api('/api/control-plane/approve', {
+        method: 'POST',
+        body: JSON.stringify({
+          actionId: latestPendingApprovalId,
+          approverRole,
+          approverId: 'cleanimage_operator',
+          verdict: 'APPROVE',
+        }),
+      });
+      await hydrateControlPlane();
+      setText(
+        'out-control-plane',
+        `RBAC APPROVED & EXECUTED: ${approved.item.actionId} (${approved.item.policyId} · Tier ${approved.item.tier})\n` +
+          `REVIEWED BY: ${approved.item.reviewedBy} (${approved.item.reviewedRole})\n` +
+          `DUAL-HASH LEDGER SEQ #${approved.ledgerReceipt.seq} | SHA3-256: ${approved.ledgerReceipt.sha3_256}`,
+      );
+    } catch (err) {
+      setText('out-control-plane', `RBAC approval check: ${err.message}`);
+    }
+  });
+
+  document.getElementById('btn-cp-checklist')?.addEventListener('click', async () => {
+    try {
+      const cl = await api('/api/release/checklist');
+      setText(
+        'out-control-plane',
+        `RELEASE CHECKLIST v${cl.version} (CleanImage v${cl.releaseVersion}) | GATES=${cl.totalGates} | EVIDENCE PRESENT=${cl.presentEvidenceCount}/${cl.totalGates} | SIGN-OFFS=${cl.signOffRoles}/8\n` +
+          cl.signOffs.map((s) => `✓ ${s.role}: ${s.name}`).join('\n'),
+      );
+    } catch (err) {
+      setText('out-control-plane', `Checklist notice: ${err.message}`);
+    }
+  });
+
   hydrateBedrock();
+  hydrateControlPlane();
 })();

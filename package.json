@@ -38,7 +38,10 @@
     "release:cloudflare:dry-run": "bash scripts/release/deploy-cloudflare.sh --dry-run",
     "release:supabase:dry-run": "bash scripts/release/deploy-supabase.sh --dry-run",
     "release:stripe:dry-run": "node --experimental-strip-types scripts/release/configure-stripe-webhook.mjs --dry-run",
-    "release:stripe:catalog:dry-run": "node --experimental-strip-types scripts/release/provision-stripe-catalog.mjs --dry-run"
+    "release:stripe:catalog:dry-run": "node --experimental-strip-types scripts/release/provision-stripe-catalog.mjs --dry-run",
+    "release:program": "bash scripts/release-all.sh 3.0.0",
+    "control-plane:simulate": "bash control-plane/simulate/run-all.sh",
+    "fuzz:smoke": "cargo run --manifest-path fuzz/Cargo.toml --bin webhook_payload && cargo run --manifest-path fuzz/Cargo.toml --bin ipc_command && cargo run --manifest-path fuzz/Cargo.toml --bin config_parser"
   },
   "keywords": [
     "cleanimage",

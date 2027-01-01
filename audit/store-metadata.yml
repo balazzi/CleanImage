@@ -1,0 +1,35 @@
+android:
+  title: "CleanImageOS"
+  shortDescription: "AI reputation monitoring, review response guardrails, and PQC brand security."
+  fullDescription: "CleanImageOS protects brand and individual reputation with 24/7 review monitoring, guardrail-audited response drafting, PII redaction, and NIST FIPS 203/204/205 post-quantum cryptography."
+  screenshots: ["public/assets/fortress-core.jpg", "public/assets/cyber-waf-8k.jpg"]
+  privacyPolicyUrl: "https://cleanimage.app/legal.html#privacy"
+  dataSafety: { collects: ["email", "organization_name"], shares: [], encrypted: true, deletable: true }
+
+ios:
+  name: "CleanImageOS"
+  subtitle: "PQC Brand & Reputation Shield"
+  description: "CleanImageOS delivers 24/7 reputation monitoring, guardrail-verified review response drafting, forensic evidence sealing, and NIST FIPS 203/204/205 post-quantum security."
+  keywords: "reputation,brand,reviews,privacy,security,pqc,monitoring,audit,compliance,shield"
+  screenshots: ["public/assets/fortress-core.jpg", "public/assets/cyber-waf-8k.jpg", "public/assets/vulkan-mesh-8k.jpg"]
+  privacyPolicyUrl: "https://cleanimage.app/legal.html#privacy"
+  privacyManifest: "platform/ios/PrivacyInfo.xcprivacy"
+
+windows:
+  name: "CleanImageOS"
+  description: "Desktop reputation defense and post-quantum security command center for CleanImageOS."
+  screenshots: ["public/assets/fortress-core.jpg", "public/assets/cyber-waf-8k.jpg"]
+  privacyPolicyUrl: "https://cleanimage.app/legal.html#privacy"
+
+macos:
+  name: "CleanImageOS"
+  subtitle: "PQC Brand & Reputation Shield"
+  description: "Native macOS command center for CleanImageOS reputation monitoring, forensic evidence sealing, and post-quantum security."
+  screenshots: ["public/assets/fortress-core.jpg", "public/assets/cyber-waf-8k.jpg", "public/assets/vulkan-mesh-8k.jpg"]
+  privacyPolicyUrl: "https://cleanimage.app/legal.html#privacy"
+
+web:
+  title: "CleanImageOS"
+  description: "AI reputation monitoring, guardrail-audited response drafting, and NIST FIPS 203/204/205 post-quantum brand protection."
+  ogImage: "public/assets/shield-emblem.jpg"
+  privacyPolicyUrl: "https://cleanimage.app/legal.html#privacy"

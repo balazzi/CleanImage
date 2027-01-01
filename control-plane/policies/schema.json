@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CleanImage Runtime Governance Policy Ruleset",
+  "type": "object",
+  "required": ["version", "policies"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "policies": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["id", "tier", "when", "action", "cooldown_minutes"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "description": { "type": "string" },
+          "tier": { "type": "integer", "enum": [1, 2, 3, 4] },
+          "when": { "type": "string", "minLength": 3 },
+          "action": { "type": "string" },
+          "approver_role": { "type": "string", "enum": ["security_lead", "devops_lead", "executive"] },
+          "cooldown_minutes": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}

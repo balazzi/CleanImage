@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "locale": "fr",
+    "direction": "ltr"
+  },
+  "app": {
+    "title": "CleanImageOS",
+    "tagline": "Forteresse Post-Quantique de Réputation et Cyberdéfense"
+  },
+  "mentions": {
+    "count_one": "1 mention surveillée",
+    "count_other": "{{count}} mentions surveillées"
+  },
+  "actions": {
+    "run_audit": "Lancer l'Audit de Sécurité",
+    "export_data": "Exporter les Données du Compte",
+    "delete_account": "Supprimer le Compte"
+  }
+}

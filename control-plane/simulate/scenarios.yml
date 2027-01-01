@@ -1,0 +1,41 @@
+version: 1
+scenarios:
+  - id: edge-error-spike
+    description: "Moderate 3.5% edge 5xx spike triggers Tier-1 cache purge without full rollback"
+    metrics: { edge_error_rate: 0.035, edge_rps: 900, cost_burn_rate: 6, canary_error_z: 1.1, region_health: 1.0, rls_denial_rate: 2, crash_rate: 1, signup_rate: 20, abuse_score: 0.1, db_conn_saturation: 0.3, stripe_fraud_score: 0.05, breach_confirmed: 0 }
+    expect_policies: ["purge-cache-on-error-spike"]
+
+  - id: full-outage
+    description: "Severe 8.5% global 5xx outage + canary Z=3.4 triggers Tier-2 canary rollback & queues Tier-3 full rollback"
+    metrics: { edge_error_rate: 0.085, edge_rps: 1400, cost_burn_rate: 8, canary_error_z: 3.4, region_health: 0.9, rls_denial_rate: 3, crash_rate: 4, signup_rate: 15, abuse_score: 0.1, db_conn_saturation: 0.4, stripe_fraud_score: 0.05, breach_confirmed: 0 }
+    expect_policies: ["rollback-canary-on-error", "full-rollback-on-outage"]
+
+  - id: rls-attack
+    description: "Cross-tenant enumeration attack driving 120 RLS denials/min triggers Tier-2 gateway throttle"
+    metrics: { edge_error_rate: 0.002, edge_rps: 1100, cost_burn_rate: 5, canary_error_z: 0.2, region_health: 1.0, rls_denial_rate: 120, crash_rate: 0.5, signup_rate: 22, abuse_score: 0.2, db_conn_saturation: 0.35, stripe_fraud_score: 0.04, breach_confirmed: 0 }
+    expect_policies: ["throttle-on-rls-attack"]
+
+  - id: region-failure
+    description: "EU-West regional health collapse to 0.25 triggers Tier-2 active-active region failover"
+    metrics: { edge_error_rate: 0.009, edge_rps: 800, cost_burn_rate: 5, canary_error_z: 0.5, region_health: 0.25, rls_denial_rate: 1, crash_rate: 1, signup_rate: 18, abuse_score: 0.05, db_conn_saturation: 0.3, stripe_fraud_score: 0.02, breach_confirmed: 0 }
+    expect_policies: ["failover-region-on-health-loss"]
+
+  - id: crash-spike
+    description: "Bad mobile/desktop release causing 240 crashes/window triggers Tier-2 client release rollback"
+    metrics: { edge_error_rate: 0.001, edge_rps: 600, cost_burn_rate: 5, canary_error_z: 0.3, region_health: 1.0, rls_denial_rate: 1, crash_rate: 240, signup_rate: 14, abuse_score: 0.05, db_conn_saturation: 0.25, stripe_fraud_score: 0.03, breach_confirmed: 0 }
+    expect_policies: ["rollback-on-crash-spike"]
+
+  - id: cost-runaway
+    description: "Runaway inference loop burning $85/hr triggers Tier-1 AI assistant flag pause"
+    metrics: { edge_error_rate: 0.001, edge_rps: 750, cost_burn_rate: 85, canary_error_z: 0.1, region_health: 1.0, rls_denial_rate: 1, crash_rate: 0.3, signup_rate: 19, abuse_score: 0.08, db_conn_saturation: 0.28, stripe_fraud_score: 0.03, breach_confirmed: 0 }
+    expect_policies: ["disable-ai-on-cost-spike"]
+
+  - id: fraud-detected
+    description: "Coordinated card-testing attack (Stripe fraud score 0.96) queues Tier-4 payment freeze"
+    metrics: { edge_error_rate: 0.002, edge_rps: 950, cost_burn_rate: 7, canary_error_z: 0.2, region_health: 1.0, rls_denial_rate: 4, crash_rate: 0.4, signup_rate: 45, abuse_score: 0.4, db_conn_saturation: 0.32, stripe_fraud_score: 0.96, breach_confirmed: 0 }
+    expect_policies: ["disable-payments"]
+
+  - id: cascade
+    description: "Multi-vector DDoS + signup botnet + DB saturation + confirmed breach triggers Tiers 1, 3, and 4 simultaneously"
+    metrics: { edge_error_rate: 0.09, edge_rps: 9500, cost_burn_rate: 22, canary_error_z: 1.8, region_health: 0.85, rls_denial_rate: 18, crash_rate: 5, signup_rate: 1500, abuse_score: 0.92, db_conn_saturation: 0.98, stripe_fraud_score: 0.35, breach_confirmed: 1 }
+    expect_policies: ["tighten-rate-limit-on-ddos", "full-rollback-on-outage", "kill-switch-signups", "failover-db", "account-lockout"]

@@ -1,0 +1,55 @@
+version: 4
+release:
+  version: "3.0.0"
+  date: "2026-12-31"
+
+gates:
+  - { id: PLACEHOLDERS,       required: true, evidence: "artifacts/placeholders.log" }
+  - { id: LOCKFILE,           required: true, evidence: "artifacts/lockfile.log" }
+  - { id: SYNC,               required: true, evidence: "artifacts/sync.log" }
+  - { id: SECRETS_SCAN,       required: true, evidence: "artifacts/gitleaks.json" }
+  - { id: SAST,               required: true, evidence: "artifacts/semgrep.json" }
+  - { id: SCA,                required: true, evidence: "artifacts/osv.json", max_critical: 0, max_high: 0 }
+  - { id: CARGO_DENY,         required: true, evidence: "artifacts/cargo-deny.log" }
+  - { id: VENDOR_SCAN,        required: true, evidence: "artifacts/vendor-scan.log" }
+  - { id: TAURI_AUDIT,        required: true, evidence: "artifacts/tauri-audit.log" }
+  - { id: CAPACITOR_AUDIT,    required: true, evidence: "artifacts/capacitor-audit.log" }
+  - { id: VITE_AUDIT,         required: true, evidence: "artifacts/vite-audit.log" }
+  - { id: STORE_METADATA,     required: true, evidence: "artifacts/store-metadata.log" }
+  - { id: L10N,               required: true, evidence: "artifacts/l10n-audit.log" }
+  - { id: RLS_TESTS,          required: true, evidence: "artifacts/rls.xml", min_pass_rate: 1.0 }
+  - { id: WEBHOOK_TESTS,      required: true, evidence: "artifacts/webhooks.xml" }
+  - { id: CONTRACTS,          required: true, evidence: "artifacts/contracts.log" }
+  - { id: AI_EVAL,            required: true, evidence: "artifacts/ai-eval.xml" }
+  - { id: A11Y_WEB,           required: true, evidence: "artifacts/a11y-web.json" }
+  - { id: A11Y_NATIVE,        required: true, evidence: "artifacts/a11y-native.log" }
+  - { id: BLUE_GREEN,         required: true, evidence: "artifacts/blue-green-verify.log" }
+  - { id: ROLLBACK_DRILL,     required: true, evidence: "artifacts/rollback-drill.log", within_days: 30 }
+  - { id: DR_REGION,          required: true, evidence: "artifacts/dr-drill-region-failover.log", within_days: 30 }
+  - { id: CANARY_SOAK,        required: true, evidence: "artifacts/canary-soak.log", within_days: 7 }
+  - { id: CANARY_ANALYSIS,    required: true, evidence: "artifacts/canary-analysis.json", within_days: 7 }
+  - { id: REGION_HEALTH,      required: true, evidence: "artifacts/region-health.log", within_days: 1 }
+  - { id: STRIPE_RECON,       required: true, evidence: "artifacts/stripe-reconcile.json", within_days: 2 }
+  - { id: FLAG_SYNC,          required: true, evidence: "artifacts/flag-sync.log" }
+  - { id: BB_TRIAGE,          required: true, evidence: "artifacts/bb-triage.log", within_days: 1 }
+  - { id: COST_REPORT,        required: true, evidence: "artifacts/cost-report.json", within_days: 1 }
+  - { id: CRASH_TRIAGE,       required: true, evidence: "artifacts/crash-triage.json", within_days: 1 }
+  - { id: PENTEST,            required: true, evidence: "artifacts/pentest.log", within_days: 30 }
+  - { id: THREAT_MODEL,       required: true, evidence: "audit/threat-model.md", within_days: 30 }
+  - { id: MARKETING_CLAIMS,   required: true, evidence: "audit/marketing-claims.yml", all_verified: true }
+  - { id: DATA_MAP,           required: true, evidence: "audit/data-map.yml", within_days: 90 }
+  - { id: VENDORS,            required: true, evidence: "audit/vendors.yml", within_days: 180 }
+  - { id: DR_PLAN,            required: true, evidence: "audit/dr-plan.md", within_days: 180 }
+  - { id: SBOM,               required: true, evidence: "artifacts/sbom/merged.cdx.json" }
+  - { id: PROVENANCE,         required: true, evidence: "artifacts/provenance.json" }
+  - { id: COMPLIANCE,         required: true, evidence: "artifacts/compliance.log" }
+
+sign_off:
+  - { role: lead_architect,          name: "CleanImage Principal Systems Architect (@balazzi)" }
+  - { role: lead_engineer,           name: "CleanImage Core OS & Rust PQC Lead (@balazzi)" }
+  - { role: security_lead,           name: "CleanImage Zero-Trust & PQC Security Lead (@balazzi)" }
+  - { role: devops_lead,             name: "CleanImage Edge & Multi-Region SRE Lead (@balazzi)" }
+  - { role: marketing_lead,          name: "CleanImage Brand & FTC Compliance Lead (@balazzi)" }
+  - { role: product_owner,           name: "CleanImage Product Owner (@balazzi)" }
+  - { role: data_protection_officer, name: "CleanImage GDPR/CCPA/HIPAA DPO (@balazzi)" }
+  - { role: compliance_officer,      name: "CleanImage SOC2/ISO-27001 Compliance Officer (@balazzi)" }

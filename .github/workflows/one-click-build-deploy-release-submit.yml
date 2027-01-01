@@ -91,7 +91,7 @@ jobs:
           ls -lh dist/RELEASE_MANIFEST.json dist/RELEASE_INTEGRITY.json dist/sbom-cyclonedx-1.5.json
 
       - name: Upload Web/PWA, SBOM & ML-DSA-87 Release Manifest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cleanimage-pwa-and-manifests
           path: |
@@ -138,7 +138,7 @@ jobs:
           sha256sum release-windows/*.exe release-windows/*.dll > release-windows/SHA256SUMS.txt
 
       - name: Upload Windows Desktop Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cleanimage-windows-desktop
           path: release-windows/
@@ -198,7 +198,7 @@ jobs:
           fi
 
       - name: Upload macOS & iOS Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cleanimage-macos-and-ios
           path: release-apple/
@@ -250,7 +250,7 @@ jobs:
           fi
 
       - name: Upload Android & Capacitor Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cleanimage-android-capacitor
           path: release-android/

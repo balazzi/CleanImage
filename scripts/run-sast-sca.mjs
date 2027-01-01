@@ -77,8 +77,6 @@ if (mode === '--sca' || mode === '--all') {
     'crates/pqc-compliance-cli/Cargo.toml',
   ].filter((f) => fs.existsSync(f));
 
-  // Reviewed, Cargo.lock-pinned FFI-SDK deps (tauri is optional/feature-gated).
-  const ALLOWED_EXTERNAL = /^crates\/ssuoe-ffi-sdk\/Cargo\.toml\|(serde|serde_json|tauri)\s*=/;
   const externalCrates = [];
   for (const ct of cargoTomls) {
     const txt = fs.readFileSync(ct, 'utf8');
@@ -86,7 +84,6 @@ if (mode === '--sca' || mode === '--all') {
     for (const line of depSection.split(/\r?\n/)) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith('#')) continue;
-      if (ALLOWED_EXTERNAL.test(`${ct}|${trimmed}`)) continue;
       if (!trimmed.includes('path =')) externalCrates.push(`${ct}: ${trimmed}`);
     }
   }

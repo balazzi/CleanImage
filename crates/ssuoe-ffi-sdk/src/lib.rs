@@ -5,7 +5,9 @@
 #[cfg(feature = "mobile-ffi")]
 pub mod mobile_ffi;
 
-use serde::{Deserialize, Serialize};
+pub mod json;
+
+use json::Value;
 use ssuoe_core::ct::{from_hex, to_hex_lower, zeroize_slice};
 use ssuoe_core::ml_dsa_87::{self, PK_BYTES, SIG_BYTES, SK_BYTES};
 use ssuoe_core::sha256::sha256_hex;
@@ -132,9 +134,7 @@ impl SsuoeCoreSigner {
         if envelope.pubkey_sha256 != self.pk_sha256 {
             return false;
         }
-        let Ok(payload_bytes) = serde_json::to_vec(&envelope.payload_json) else {
-            return false;
-        };
+        let payload_bytes = envelope.payload_json.to_json_bytes();
         if sha256_hex(&payload_bytes) != envelope.event_hash {
             return false;
         }
@@ -172,17 +172,17 @@ impl PqcSignerBackend for SsuoeCoreSigner {
 }
 
 /// Domain-agnostic attestation input emitted by any integrated host application.
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone)]
 pub struct UniversalTelemetryInput {
     pub tenant_id: String,
     pub host_app_id: String,
     pub subsystem_id: String,
     pub timestamp_unix: u64,
-    pub metrics: serde_json::Value,
+    pub metrics: Value,
 }
 
 /// Cryptographically sealed, hash-chained attestation envelope accepted by the Edge Sink.
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone)]
 pub struct UniversalAttestationEnvelope {
     pub schema: String,
     pub tenant_id: String,
@@ -192,9 +192,73 @@ pub struct UniversalAttestationEnvelope {
     pub prev_event_hash: String,
     pub event_hash: String,
     pub timestamp_unix: u64,
-    pub payload_json: serde_json::Value,
+    pub payload_json: Value,
     pub mldsa87_sig_hex: String,
     pub pubkey_sha256: String,
+}
+
+fn req_str(v: &Value, k: &str) -> Result<String, String> {
+    v.get(k)
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| format!("missing or invalid string field `{k}`"))
+}
+
+impl UniversalTelemetryInput {
+    pub fn from_json_str(s: &str) -> Result<Self, String> {
+        let v = Value::parse(s)?;
+        Ok(Self {
+            tenant_id: req_str(&v, "tenant_id")?,
+            host_app_id: req_str(&v, "host_app_id")?,
+            subsystem_id: req_str(&v, "subsystem_id")?,
+            timestamp_unix: v
+                .get("timestamp_unix")
+                .and_then(Value::as_u64)
+                .ok_or("missing or invalid integer field `timestamp_unix`")?,
+            metrics: v.get("metrics").cloned().ok_or("missing field `metrics`")?,
+        })
+    }
+}
+
+impl UniversalAttestationEnvelope {
+    pub fn to_json_value(&self) -> Value {
+        Value::object()
+            .with("schema", self.schema.as_str())
+            .with("tenant_id", self.tenant_id.as_str())
+            .with("host_app_id", self.host_app_id.as_str())
+            .with("subsystem_id", self.subsystem_id.as_str())
+            .with("node_id", self.node_id.as_str())
+            .with("prev_event_hash", self.prev_event_hash.as_str())
+            .with("event_hash", self.event_hash.as_str())
+            .with("timestamp_unix", self.timestamp_unix)
+            .with("payload_json", self.payload_json.clone())
+            .with("mldsa87_sig_hex", self.mldsa87_sig_hex.as_str())
+            .with("pubkey_sha256", self.pubkey_sha256.as_str())
+    }
+
+    pub fn to_json_string(&self) -> String {
+        self.to_json_value().to_json_string()
+    }
+
+    pub fn from_json_str(s: &str) -> Result<Self, String> {
+        let v = Value::parse(s)?;
+        Ok(Self {
+            schema: req_str(&v, "schema")?,
+            tenant_id: req_str(&v, "tenant_id")?,
+            host_app_id: req_str(&v, "host_app_id")?,
+            subsystem_id: req_str(&v, "subsystem_id")?,
+            node_id: req_str(&v, "node_id")?,
+            prev_event_hash: req_str(&v, "prev_event_hash")?,
+            event_hash: req_str(&v, "event_hash")?,
+            timestamp_unix: v
+                .get("timestamp_unix")
+                .and_then(Value::as_u64)
+                .ok_or("missing or invalid integer field `timestamp_unix`")?,
+            payload_json: v.get("payload_json").cloned().ok_or("missing field `payload_json`")?,
+            mldsa87_sig_hex: req_str(&v, "mldsa87_sig_hex")?,
+            pubkey_sha256: req_str(&v, "pubkey_sha256")?,
+        })
+    }
 }
 
 pub struct UniversalOrchestratorState<B: PqcSignerBackend> {
@@ -281,8 +345,8 @@ pub fn seal_mobile_attestation_json(
     if node_id.trim().is_empty() || node_id.len() > 128 {
         return Err("INVALID_NODE_ID".to_string());
     }
-    let input: UniversalTelemetryInput =
-        serde_json::from_str(input_json).map_err(|e| format!("INPUT_JSON_PARSE_ERR: {e}"))?;
+    let input = UniversalTelemetryInput::from_json_str(input_json)
+        .map_err(|e| format!("INPUT_JSON_PARSE_ERR: {e}"))?;
 
     let mut seed = parse_seed_hex(seed_hex)?;
     let signer = SsuoeCoreSigner::from_seed(&seed);
@@ -315,8 +379,7 @@ pub fn seal_mobile_attestation_json(
         store.insert(chain_key, envelope.event_hash.clone());
     }
 
-    let raw_json =
-        serde_json::to_string(&envelope).map_err(|e| format!("ENVELOPE_SERIALIZE_ERR: {e}"))?;
+    let raw_json = envelope.to_json_string();
     Ok(escape_json_to_ascii(&raw_json))
 }
 
@@ -340,16 +403,14 @@ pub fn seal_universal_attestation<B: PqcSignerBackend>(
         .lock()
         .map_err(|_| "LEDGER_MUTEX_POISONED".to_string())?;
 
-    let canonical_payload = serde_json::json!({
-        "host_app_id": input.host_app_id,
-        "subsystem_id": input.subsystem_id,
-        "timestamp_unix": input.timestamp_unix,
-        "prev_event_hash": *prev_guard,
-        "metrics": input.metrics,
-    });
+    let canonical_payload = Value::object()
+        .with("host_app_id", input.host_app_id.as_str())
+        .with("subsystem_id", input.subsystem_id.as_str())
+        .with("timestamp_unix", input.timestamp_unix)
+        .with("prev_event_hash", prev_guard.as_str())
+        .with("metrics", input.metrics.clone());
 
-    let payload_bytes = serde_json::to_vec(&canonical_payload)
-        .map_err(|e| format!("CANONICAL_SERIALIZE_ERROR: {e}"))?;
+    let payload_bytes = canonical_payload.to_json_bytes();
 
     let header = AlignedFfiHeader::new(payload_bytes.len() as u64, input.timestamp_unix, 0);
     header.validate_abi_invariants()?;
@@ -386,16 +447,6 @@ pub fn seal_universal_attestation<B: PqcSignerBackend>(
     Ok(envelope)
 }
 
-/// Optional Tauri v2 command adapter enabled via `--features tauri-bridge`.
-#[cfg(feature = "tauri-bridge")]
-#[tauri::command]
-pub fn ssuoe_sign_host_attestation(
-    input: UniversalTelemetryInput,
-    state: tauri::State<'_, UniversalOrchestratorState<SsuoeCoreSigner>>,
-) -> Result<UniversalAttestationEnvelope, String> {
-    seal_universal_attestation(input, state.inner())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -418,7 +469,7 @@ mod tests {
                 host_app_id: "host-platform-a".into(),
                 subsystem_id: "telemetry-core".into(),
                 timestamp_unix: 1_764_358_001,
-                metrics: serde_json::json!({ "cpu_load": 0.42, "status": "nominal" }),
+                metrics: Value::object().with("cpu_load", 0.42f64).with("status", "nominal"),
             },
             &state,
         )
@@ -430,7 +481,7 @@ mod tests {
                 host_app_id: "host-platform-b".into(),
                 subsystem_id: "audit-relay".into(),
                 timestamp_unix: 1_764_358_002,
-                metrics: serde_json::json!({ "queue_depth": 0 }),
+                metrics: Value::object().with("queue_depth", 0u64),
             },
             &state,
         )
@@ -444,7 +495,7 @@ mod tests {
         assert!(state.signer.verify_envelope(&second));
 
         let mut tampered = second.clone();
-        tampered.payload_json["metrics"]["queue_depth"] = serde_json::json!(999);
+        tampered.payload_json["metrics"]["queue_depth"] = Value::from(999u64);
         assert!(!state.signer.verify_envelope(&tampered));
     }
 
@@ -454,34 +505,32 @@ mod tests {
         let pk_sha = derive_pubkey_sha256_from_seed_hex(&seed_hex).expect("pk sha must succeed");
         assert_eq!(pk_sha.len(), 64);
 
-        let input1 = serde_json::json!({
-            "tenant_id": "tenant-mobile",
-            "host_app_id": "mobile-host-unit",
-            "subsystem_id": "secure-enclave",
-            "timestamp_unix": 1_764_358_100u64,
-            "metrics": { "label": "ok-\u{2713}-\u{1F512}" }
-        })
-        .to_string();
+        let input1 = Value::object()
+            .with("tenant_id", "tenant-mobile")
+            .with("host_app_id", "mobile-host-unit")
+            .with("subsystem_id", "secure-enclave")
+            .with("timestamp_unix", 1_764_358_100u64)
+            .with("metrics", Value::object().with("label", "ok-\u{2713}-\u{1F512}"))
+            .to_json_string();
 
         let env1_json = seal_mobile_attestation_json(&seed_hex, "mobile-test-01", &input1)
             .expect("mobile seal 1 must succeed");
         assert!(env1_json.is_ascii());
-        let env1: UniversalAttestationEnvelope = serde_json::from_str(&env1_json).unwrap();
+        let env1: UniversalAttestationEnvelope = UniversalAttestationEnvelope::from_json_str(&env1_json).unwrap();
         assert_eq!(env1.pubkey_sha256, pk_sha);
         assert_eq!(env1.mldsa87_sig_hex.len(), MLDSA87_SIG_HEX_LEN);
 
-        let input2 = serde_json::json!({
-            "tenant_id": "tenant-mobile",
-            "host_app_id": "mobile-host-unit",
-            "subsystem_id": "secure-enclave",
-            "timestamp_unix": 1_764_358_101u64,
-            "metrics": { "seq": 2 }
-        })
-        .to_string();
+        let input2 = Value::object()
+            .with("tenant_id", "tenant-mobile")
+            .with("host_app_id", "mobile-host-unit")
+            .with("subsystem_id", "secure-enclave")
+            .with("timestamp_unix", 1_764_358_101u64)
+            .with("metrics", Value::object().with("seq", 2u64))
+            .to_json_string();
 
         let env2_json = seal_mobile_attestation_json(&seed_hex, "mobile-test-01", &input2)
             .expect("mobile seal 2 must succeed");
-        let env2: UniversalAttestationEnvelope = serde_json::from_str(&env2_json).unwrap();
+        let env2: UniversalAttestationEnvelope = UniversalAttestationEnvelope::from_json_str(&env2_json).unwrap();
         assert_eq!(env2.prev_event_hash, env1.event_hash);
     }
 
@@ -494,7 +543,7 @@ mod tests {
                 host_app_id: "INVALID SPACE!".into(),
                 subsystem_id: "core".into(),
                 timestamp_unix: 1_764_358_003,
-                metrics: serde_json::json!({}),
+                metrics: Value::object(),
             },
             &state,
         );

@@ -280,14 +280,16 @@ mod tests {
         let seed = CString::new("33".repeat(32)).unwrap();
         let node = CString::new("ios-unit-node-01").unwrap();
         let input = CString::new(
-            serde_json::json!({
-                "tenant_id": "tenant-ios-test",
-                "host_app_id": "universal-ios-host",
-                "subsystem_id": "keychain-enclave",
-                "timestamp_unix": 1_764_358_200u64,
-                "metrics": { "platform": "ios", "status": "nominal" }
-            })
-            .to_string(),
+            crate::json::Value::object()
+                .with("tenant_id", "tenant-ios-test")
+                .with("host_app_id", "universal-ios-host")
+                .with("subsystem_id", "keychain-enclave")
+                .with("timestamp_unix", 1_764_358_200u64)
+                .with(
+                    "metrics",
+                    crate::json::Value::object().with("platform", "ios").with("status", "nominal"),
+                )
+                .to_json_string(),
         )
         .unwrap();
 
@@ -304,7 +306,7 @@ mod tests {
             let env_str = CStr::from_ptr(env_ptr).to_str().unwrap().to_owned();
             ssuoe_free_string(env_ptr);
 
-            let parsed: UniversalAttestationEnvelope = serde_json::from_str(&env_str).unwrap();
+            let parsed: UniversalAttestationEnvelope = UniversalAttestationEnvelope::from_json_str(&env_str).unwrap();
             assert_eq!(parsed.pubkey_sha256, pk_sha);
             assert_eq!(parsed.mldsa87_sig_hex.len(), MLDSA87_SIG_HEX_LEN);
 

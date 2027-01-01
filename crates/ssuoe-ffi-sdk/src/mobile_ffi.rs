@@ -3,9 +3,7 @@
 #![allow(unsafe_code)]
 #![deny(unsafe_op_in_unsafe_fn)]
 
-use crate::{
-    derive_pubkey_sha256_from_seed_hex, seal_mobile_attestation_json, AlignedFfiHeader,
-};
+use crate::{derive_pubkey_sha256_from_seed_hex, seal_mobile_attestation_json, AlignedFfiHeader};
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr;
@@ -287,7 +285,9 @@ mod tests {
                 .with("timestamp_unix", 1_764_358_200u64)
                 .with(
                     "metrics",
-                    crate::json::Value::object().with("platform", "ios").with("status", "nominal"),
+                    crate::json::Value::object()
+                        .with("platform", "ios")
+                        .with("status", "nominal"),
                 )
                 .to_json_string(),
         )
@@ -306,7 +306,8 @@ mod tests {
             let env_str = CStr::from_ptr(env_ptr).to_str().unwrap().to_owned();
             ssuoe_free_string(env_ptr);
 
-            let parsed: UniversalAttestationEnvelope = UniversalAttestationEnvelope::from_json_str(&env_str).unwrap();
+            let parsed: UniversalAttestationEnvelope =
+                UniversalAttestationEnvelope::from_json_str(&env_str).unwrap();
             assert_eq!(parsed.pubkey_sha256, pk_sha);
             assert_eq!(parsed.mldsa87_sig_hex.len(), MLDSA87_SIG_HEX_LEN);
 

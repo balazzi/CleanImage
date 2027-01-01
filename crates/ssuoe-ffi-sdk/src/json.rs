@@ -74,7 +74,10 @@ impl Value {
     }
 
     pub fn parse(input: &str) -> Result<Value, String> {
-        let mut p = Parser { s: input.as_bytes(), i: 0 };
+        let mut p = Parser {
+            s: input.as_bytes(),
+            i: 0,
+        };
         p.ws();
         let v = p.value(0)?;
         p.ws();
@@ -419,14 +422,27 @@ mod tests {
 
     #[test]
     fn roundtrip_sorted_compact() {
-        let v = Value::parse(r#" {"b":[1,-2,3.5,true,null],"a":"x\u00e9\ud83d\udd12\n"} "#).unwrap();
-        assert_eq!(v.to_json_string(), "{\"a\":\"x\u{e9}\u{1f512}\\n\",\"b\":[1,-2,3.5,true,null]}");
+        let v =
+            Value::parse(r#" {"b":[1,-2,3.5,true,null],"a":"x\u00e9\ud83d\udd12\n"} "#).unwrap();
+        assert_eq!(
+            v.to_json_string(),
+            "{\"a\":\"x\u{e9}\u{1f512}\\n\",\"b\":[1,-2,3.5,true,null]}"
+        );
         assert_eq!(Value::parse(&v.to_json_string()).unwrap(), v);
     }
 
     #[test]
     fn rejects_malformed() {
-        for bad in ["", "{", "[1,]", "{\"a\":}", "01x", "\"\\ud800\"", "{} x", "\"a\nb\""] {
+        for bad in [
+            "",
+            "{",
+            "[1,]",
+            "{\"a\":}",
+            "01x",
+            "\"\\ud800\"",
+            "{} x",
+            "\"a\nb\"",
+        ] {
             assert!(Value::parse(bad).is_err(), "{bad}");
         }
         let deep = "[".repeat(200) + &"]".repeat(200);

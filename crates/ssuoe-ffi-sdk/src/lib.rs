@@ -254,7 +254,10 @@ impl UniversalAttestationEnvelope {
                 .get("timestamp_unix")
                 .and_then(Value::as_u64)
                 .ok_or("missing or invalid integer field `timestamp_unix`")?,
-            payload_json: v.get("payload_json").cloned().ok_or("missing field `payload_json`")?,
+            payload_json: v
+                .get("payload_json")
+                .cloned()
+                .ok_or("missing field `payload_json`")?,
             mldsa87_sig_hex: req_str(&v, "mldsa87_sig_hex")?,
             pubkey_sha256: req_str(&v, "pubkey_sha256")?,
         })
@@ -352,7 +355,12 @@ pub fn seal_mobile_attestation_json(
     let signer = SsuoeCoreSigner::from_seed(&seed);
     zeroize_slice(&mut seed);
 
-    let chain_key = format!("{}:{}:{}", signer.public_key_sha256(), node_id, input.host_app_id);
+    let chain_key = format!(
+        "{}:{}:{}",
+        signer.public_key_sha256(),
+        node_id,
+        input.host_app_id
+    );
 
     let prev_hash = {
         let store = mobile_chain_store()
@@ -392,7 +400,9 @@ pub fn seal_universal_attestation<B: PqcSignerBackend>(
         return Err("INVALID_HOST_APP_ID: must be 2-64 lowercase alphanumeric, '-', or '_'".into());
     }
     if !is_valid_slug(&input.subsystem_id) {
-        return Err("INVALID_SUBSYSTEM_ID: must be 2-64 lowercase alphanumeric, '-', or '_'".into());
+        return Err(
+            "INVALID_SUBSYSTEM_ID: must be 2-64 lowercase alphanumeric, '-', or '_'".into(),
+        );
     }
     if input.tenant_id.trim().is_empty() {
         return Err("EMPTY_TENANT_ID".into());
@@ -469,7 +479,9 @@ mod tests {
                 host_app_id: "host-platform-a".into(),
                 subsystem_id: "telemetry-core".into(),
                 timestamp_unix: 1_764_358_001,
-                metrics: Value::object().with("cpu_load", 0.42f64).with("status", "nominal"),
+                metrics: Value::object()
+                    .with("cpu_load", 0.42f64)
+                    .with("status", "nominal"),
             },
             &state,
         )
@@ -510,13 +522,17 @@ mod tests {
             .with("host_app_id", "mobile-host-unit")
             .with("subsystem_id", "secure-enclave")
             .with("timestamp_unix", 1_764_358_100u64)
-            .with("metrics", Value::object().with("label", "ok-\u{2713}-\u{1F512}"))
+            .with(
+                "metrics",
+                Value::object().with("label", "ok-\u{2713}-\u{1F512}"),
+            )
             .to_json_string();
 
         let env1_json = seal_mobile_attestation_json(&seed_hex, "mobile-test-01", &input1)
             .expect("mobile seal 1 must succeed");
         assert!(env1_json.is_ascii());
-        let env1: UniversalAttestationEnvelope = UniversalAttestationEnvelope::from_json_str(&env1_json).unwrap();
+        let env1: UniversalAttestationEnvelope =
+            UniversalAttestationEnvelope::from_json_str(&env1_json).unwrap();
         assert_eq!(env1.pubkey_sha256, pk_sha);
         assert_eq!(env1.mldsa87_sig_hex.len(), MLDSA87_SIG_HEX_LEN);
 
@@ -530,7 +546,8 @@ mod tests {
 
         let env2_json = seal_mobile_attestation_json(&seed_hex, "mobile-test-01", &input2)
             .expect("mobile seal 2 must succeed");
-        let env2: UniversalAttestationEnvelope = UniversalAttestationEnvelope::from_json_str(&env2_json).unwrap();
+        let env2: UniversalAttestationEnvelope =
+            UniversalAttestationEnvelope::from_json_str(&env2_json).unwrap();
         assert_eq!(env2.prev_event_hash, env1.event_hash);
     }
 

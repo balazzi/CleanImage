@@ -53,7 +53,7 @@ jobs:
         run: |
           chmod +x scripts/build-mobile-android-so.sh
           ./scripts/build-mobile-android-so.sh --all-abis
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ssuoe-v4-android-jnilibs
           path: dist/mobile/android/jniLibs/
@@ -73,7 +73,7 @@ jobs:
         run: |
           chmod +x scripts/build-mobile-ios-xcframework.sh
           ./scripts/build-mobile-ios-xcframework.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ssuoe-v4-ios-xcframework
           path: |
